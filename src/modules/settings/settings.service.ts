@@ -62,6 +62,13 @@ export class SettingsService {
     );
   }
 
+  /** Smallest payout on this platform, in coins (admin sets app and web separately). */
+  minWithdrawalCoins(platform: DevicePlatformType): Promise<number> {
+    return this.getNumber(
+      platform === 'web' ? SettingKeys.MIN_WITHDRAWAL_COINS_WEB : SettingKeys.MIN_WITHDRAWAL_COINS,
+    );
+  }
+
   /** Admin Configuration tab: the whole catalogue, grouped, with live values. */
   async listAdmin() {
     const values = await this.allValues();

@@ -38,10 +38,10 @@ None.
 | `gem_balance` | number | Current gem balance. |
 | `coin_value_usd` | string | What `coin_balance` is worth in USD, at the `coins_per_usd` rate. A string so the two decimals stay exact — render it as `=$<value> USD`. |
 | `gem_value_coins` | number | What `gem_balance` converts to in coins right now, at the `coins_per_gem` rate, floored. Render it as `= <value> Coins`. |
-| `can_withdraw` | boolean | Whether `coin_balance` has reached `min_withdrawal_coins`. Drives the enabled state of the Withdraw button. |
+| `can_withdraw` | boolean | Whether `coin_balance` has reached the calling platform's minimum (`min_withdrawal_coins` app, `min_withdrawal_coins_web` web). Drives the enabled state of the Withdraw button. |
 | `rates.coins_per_usd` | number | How many coins make one USD. |
 | `rates.coins_per_gem` | number | How many coins one gem is worth. May be fractional — `0.025` means 40 gems buy 1 coin. |
-| `rates.min_withdrawal_coins` | number | Smallest withdrawal the backend accepts. |
+| `rates.min_withdrawal_coins` | number | Smallest withdrawal the backend accepts **on the calling platform** (`min_withdrawal_coins` app, `min_withdrawal_coins_web` web). |
 | `updated_at` | string (iso date) | When the balance last changed. |
 
 ```json

@@ -3,6 +3,7 @@ export const SettingKeys = {
   COINS_PER_USD: 'coins_per_usd',
   COINS_PER_GEM: 'coins_per_gem',
   MIN_WITHDRAWAL_COINS: 'min_withdrawal_coins',
+  MIN_WITHDRAWAL_COINS_WEB: 'min_withdrawal_coins_web',
   WITHDRAWAL_REQUIRES_KYC: 'withdrawal_requires_kyc',
   WITHDRAWAL_REQUIRES_KYC_WEB: 'withdrawal_requires_kyc_web',
   USDT_WITHDRAWAL_FEE_PERCENT: 'usdt_withdrawal_fee_percent',
@@ -68,9 +69,19 @@ export const SettingCatalogue: Record<string, SettingMeta> = {
   },
   [SettingKeys.MIN_WITHDRAWAL_COINS]: {
     group: 'withdrawals',
-    label: 'Minimum withdrawal',
+    label: 'Minimum withdrawal — app',
     description:
-      'Smallest payout a user may request. Anything below is rejected with CZDWLT004.',
+      'Android/iOS app. Smallest payout an app user may request. Anything below is rejected with CZDWLT004.',
+    value_type: 'integer',
+    unit: 'coins',
+    min: 1,
+    max: 10_000_000,
+  },
+  [SettingKeys.MIN_WITHDRAWAL_COINS_WEB]: {
+    group: 'withdrawals',
+    label: 'Minimum withdrawal — web',
+    description:
+      'Web app (app.coinzu.online). Smallest USDT payout a web user may request. Anything below is rejected with CZDWLT004.',
     value_type: 'integer',
     unit: 'coins',
     min: 1,
@@ -253,6 +264,7 @@ export const SettingDefaults: Record<string, string> = {
   // 12,000 gems = 300 coins, i.e. 40 gems buy 1 coin.
   [SettingKeys.COINS_PER_GEM]: '0.025',
   [SettingKeys.MIN_WITHDRAWAL_COINS]: '5000',
+  [SettingKeys.MIN_WITHDRAWAL_COINS_WEB]: '10000',
   [SettingKeys.WITHDRAWAL_REQUIRES_KYC]: 'true',
   [SettingKeys.WITHDRAWAL_REQUIRES_KYC_WEB]: 'false',
   [SettingKeys.USDT_WITHDRAWAL_FEE_PERCENT]: '7',

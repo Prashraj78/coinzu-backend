@@ -129,7 +129,7 @@ export class WithdrawalService {
 
     const [minCoins, requiresKyc, coinsPerUsd, feePercent, user, pending] =
       await Promise.all([
-        this.settingsService.getNumber(SettingKeys.MIN_WITHDRAWAL_COINS),
+        this.settingsService.minWithdrawalCoins(platform),
         this.settingsService.withdrawalRequiresKyc(platform),
         this.settingsService.getNumber(SettingKeys.COINS_PER_USD),
         this.settingsService.getNumber(SettingKeys.USDT_WITHDRAWAL_FEE_PERCENT),
@@ -285,7 +285,7 @@ export class WithdrawalService {
     ] = await Promise.all([
       this.walletService.getBalance(user_id),
       this.settingsService.getNumber(SettingKeys.COINS_PER_USD),
-      this.settingsService.getNumber(SettingKeys.MIN_WITHDRAWAL_COINS),
+      this.settingsService.minWithdrawalCoins(platform),
       this.settingsService.getNumber(SettingKeys.USDT_WITHDRAWAL_FEE_PERCENT),
       this.settingsService.withdrawalRequiresKyc(platform),
       this.users.findOne({

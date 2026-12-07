@@ -37,7 +37,7 @@ None.
 |---|---|---|
 | `coin_balance` | number | Current coin balance. |
 | `coins_per_usd` | number | `coins_per_usd` setting. |
-| `min_withdrawal_coins` | number | `min_withdrawal_coins` setting. |
+| `min_withdrawal_coins` | number | The web minimum: `min_withdrawal_coins_web` setting. |
 | `max_withdrawal_coins` | number | Equal to `coin_balance` — the whole balance may be withdrawn. |
 | `fee_percent` | number | `usdt_withdrawal_fee_percent` setting, e.g. `7`. |
 | `requires_kyc` | boolean | Whether face verification is required on this platform. |
@@ -57,7 +57,7 @@ Preview the amounts the same way the server does, in whole cents: `gross_c = rou
   "data": {
     "coin_balance": 25000,
     "coins_per_usd": 1000,
-    "min_withdrawal_coins": 5000,
+    "min_withdrawal_coins": 10000,
     "max_withdrawal_coins": 25000,
     "fee_percent": 7,
     "requires_kyc": false,

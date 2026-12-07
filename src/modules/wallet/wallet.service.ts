@@ -91,7 +91,7 @@ export class WalletService {
         this.getBalance(user_id),
         this.settingsService.getNumber(SettingKeys.COINS_PER_USD),
         this.settingsService.getNumber(SettingKeys.COINS_PER_GEM),
-        this.settingsService.getNumber(SettingKeys.MIN_WITHDRAWAL_COINS),
+        this.settingsService.minWithdrawalCoins(platform),
         this.settingsService.withdrawalRequiresKyc(platform),
       ]);
 
@@ -227,7 +227,7 @@ export class WalletService {
       await Promise.all([
         this.settingsService.getNumber(SettingKeys.COINS_PER_USD),
         this.settingsService.getNumber(SettingKeys.COINS_PER_GEM),
-        this.settingsService.getNumber(SettingKeys.MIN_WITHDRAWAL_COINS),
+        this.settingsService.minWithdrawalCoins(platform),
         this.settingsService.withdrawalRequiresKyc(platform),
       ]);
 

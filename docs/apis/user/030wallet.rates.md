@@ -55,7 +55,7 @@ None.
 | `convert.coin_to_gem.preview` | object \| null | `null` unless `coin_amount` was sent. |
 | `convert.coin_to_gem.preview.from_coins` | number | The `coin_amount` you sent, echoed. |
 | `convert.coin_to_gem.preview.to_gems` | number | Gems that conversion would credit, already floored. |
-| `withdrawal.min_withdrawal_coins` | number | Smallest payout the backend accepts. |
+| `withdrawal.min_withdrawal_coins` | number | Smallest payout the backend accepts **on the calling platform** (`min_withdrawal_coins` app, `min_withdrawal_coins_web` web). |
 | `withdrawal.min_withdrawal_usd` | string | That floor in dollars, two decimals exact. |
 | `withdrawal.requires_kyc` | boolean | Whether face verification is required before a payout or gift card **on the calling platform** (`withdrawal_requires_kyc` for the app, `withdrawal_requires_kyc_web` for the web). The app shows Face Verification only when this is true. |
 

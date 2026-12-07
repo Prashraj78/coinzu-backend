@@ -30,7 +30,7 @@ None.
 
 | Field | Type | Required | Rules | Description |
 |---|---|---|---|---|
-| `amount_coins` | number | yes | Whole number, at least 1. At least `min_withdrawal_coins`, at most the coin balance. | Coins to withdraw. There is no cap other than the balance. |
+| `amount_coins` | number | yes | Whole number, at least 1. At least `min_withdrawal_coins_web` (web), at most the coin balance. | Coins to withdraw. There is no cap other than the balance. |
 | `network` | string | yes | `BEP20` or `TRC20`. | USDT chain to pay on. |
 | `wallet_address` | string | yes | Max 64 chars, trimmed. BEP20 `^0x[a-fA-F0-9]{40}$`, TRC20 `^T[1-9A-HJ-NP-Za-km-z]{33}$`. | Where the USDT is sent. |
 
@@ -95,7 +95,7 @@ All money fields are strings so two decimals stay exact.
 |---|---|---|---|---|
 | 403 | `CZDWLT011` | Cash withdrawals are available on the website. In the app, redeem your coins for gift cards. | The request came from the iOS or Android app. | `WrongPlatformIcon` |
 | 400 | `CZDWLT012` | That wallet address does not look right for the selected network. Please check it and try again. | `wallet_address` does not match the `network` format. | `WalletAddressInvalidIcon` |
-| 400 | `CZDWLT004` | This amount is below the minimum you can withdraw. | The amount is below the `min_withdrawal_coins` setting. | `BelowMinimumWithdrawalIcon` |
+| 400 | `CZDWLT004` | This amount is below the minimum you can withdraw. | The amount is below the `min_withdrawal_coins_web` setting. | `BelowMinimumWithdrawalIcon` |
 | 403 | `CZDWLT007` | Please complete identity verification before withdrawing. | `withdrawal_requires_kyc_web` is on and the user is not `verified`. | `KycRequiredIcon` |
 | 403 | `CZDWLT014` | Please join our Telegram channel to withdraw. | `TELEGRAM_CHANNEL_ID` is set and the user's Telegram account is not in the channel (checked fresh on every request; a failed check lets it through). | `KycRequiredIcon` |
 | 409 | `CZDWLT009` | You already have a withdrawal being reviewed. | The user already has a `pending` withdrawal (also returned when two submits race). | `WithdrawalPendingIcon` |

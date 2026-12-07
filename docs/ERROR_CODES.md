@@ -76,7 +76,7 @@ The global `HttpExceptionFilter` turns that into the response above. Rows marked
 | `CZDWLT001` | 404 | We could not load your wallet. Please try again. | *Reserved.* No wallet row exists for this user. | `WalletNotFoundIcon` |
 | `CZDWLT002` | 400 | You do not have enough coins for this. | Requested coin debit exceeds the current coin balance. | `InsufficientCoinsIcon` |
 | `CZDWLT003` | 400 | You do not have enough gems for this. | Requested gem debit exceeds the current gem balance. | `InsufficientGemsIcon` |
-| `CZDWLT004` | 400 | This amount is below the minimum you can withdraw. | amount_coins is under the min_withdrawal_coins setting. | `BelowMinimumWithdrawalIcon` |
+| `CZDWLT004` | 400 | This amount is below the minimum you can withdraw. | amount_coins is under the platform's minimum: min_withdrawal_coins (app) or min_withdrawal_coins_web (web). | `BelowMinimumWithdrawalIcon` |
 | `CZDWLT005` | 404 | We could not find that withdrawal. | No withdrawal request exists for the given id (admin withdrawals tab). | `WithdrawalNotFoundIcon` |
 | `CZDWLT006` | 409 | This withdrawal has already been reviewed. | Pay or reject on a withdrawal that is no longer `pending` — another admin acted first. | `WithdrawalReviewedIcon` |
 | `CZDWLT007` | 403 | Please complete identity verification before withdrawing. | User kyc_status is not verified. | `KycRequiredIcon` |

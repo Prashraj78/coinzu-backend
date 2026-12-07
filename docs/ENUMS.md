@@ -246,7 +246,7 @@ Stored only. Every new request is `crypto` (USDT); `paypal` and `bank` exist on 
 | `not_web` | The request came from the iOS/Android app. Cash withdrawals are web only; the app redeems gift cards. |
 | `pending_exists` | A `pending` withdrawal already exists. |
 | `kyc_required` | Face verification is required on this platform and the user is not `verified`. |
-| `below_minimum` | The coin balance is below `min_withdrawal_coins`. |
+| `below_minimum` | The coin balance is below the platform's minimum (`min_withdrawal_coins` app, `min_withdrawal_coins_web` web). |
 
 Checked in this order; only the first that applies is returned. `null` when `can_withdraw` is true.
 
@@ -596,7 +596,7 @@ One subtab each in the admin Configuration Settings tab. Returned by `GET /api/a
 
 ### `setting_key` — the tunable catalogue
 
-`coins_per_usd`, `coins_per_gem`, `min_withdrawal_coins`, `withdrawal_requires_kyc`, `withdrawal_requires_kyc_web`, `usdt_withdrawal_fee_percent`, `kyc_confidence_threshold`, `referral_max_coins_per_friend`, `referral_max_gems_per_friend`, `welcome_bonus_gems`, `push_quiet_hours_start`, `push_quiet_hours_end`
+`coins_per_usd`, `coins_per_gem`, `min_withdrawal_coins`, `min_withdrawal_coins_web`, `withdrawal_requires_kyc`, `withdrawal_requires_kyc_web`, `usdt_withdrawal_fee_percent`, `kyc_confidence_threshold`, `referral_max_coins_per_friend`, `referral_max_gems_per_friend`, `welcome_bonus_gems`, `push_quiet_hours_start`, `push_quiet_hours_end`
 
 A key outside this list is rejected by `PATCH /api/admin/settings` with `CZDADM004`.
 
