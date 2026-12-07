@@ -10,6 +10,7 @@ import { Env } from '../../common/config/env';
 import { CzUserErrorCodes } from '../../common/errors/error.constants';
 import { GeoLookupExternal } from '../../external/geo-lookup.external';
 import { RegisterDeviceDto } from './dto/register-device.dto';
+import { conversionFraudFlags } from '../fraud/fraud.rules';
 
 // Fraud-signal weights. Shared hardware id dominates — it is the strongest
 // "same physical device, different account" signal. Score+store only; nothing
@@ -168,12 +169,17 @@ export class UserDevicesService {
 
   /** User aggregate = worst device: MAX score, union of flags. Store only. */
   private async recomputeUserFraud(cz_user_id: string): Promise<void> {
-    const devices = await this.userDevices.find({
-      where: { cz_user_id },
-      select: { risk_score: true, risk_flags: true },
-    });
+    const [devices, user] = await Promise.all([
+      this.userDevices.find({
+        where: { cz_user_id },
+        select: { risk_score: true, risk_flags: true },
+      }),
+      this.users.findOne({ where: { cz_user_id }, select: { fraud_flags: true } }),
+    ]);
     const fraud_score = devices.reduce((max, d) => Math.max(max, d.risk_score ?? 0), 0);
-    const fraud_flags = [...new Set(devices.flatMap((d) => d.risk_flags ?? []))];
+    // Flags from offer-completion rules aren't device flags, so keep them.
+    const kept = (user?.fraud_flags ?? []).filter((f) => conversionFraudFlags.has(f));
+    const fraud_flags = [...new Set([...devices.flatMap((d) => d.risk_flags ?? []), ...kept])];
     await this.users.update({ cz_user_id }, { fraud_score, fraud_flags });
   }
 

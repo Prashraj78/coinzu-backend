@@ -270,7 +270,7 @@ None.
 | `recent_withdrawals.data[].status` | `pending`, `approved`, `rejected`, `paid` | |
 | `recent_redeem_orders.data[].status` | `pending`, `fulfilled`, `failed` | |
 | `devices.data[].platform_type` | `ios`, `android`, `web` | |
-| `devices.data[].risk_flags[]` / `user.fraud_flags[]` | `SHARED_HARDWARE_ID`, `EMULATOR`, `ROOTED`, `SIM_IP_COUNTRY_MISMATCH`, `VPN` | See `../../ENUMS.md` for the score weight of each. |
+| `devices.data[].risk_flags[]` / `user.fraud_flags[]` | `SHARED_HARDWARE_ID`, `EMULATOR`, `ROOTED`, `SIM_IP_COUNTRY_MISMATCH`, `VPN`, `CONVERSION_COUNTRY_MISMATCH` | See `../../ENUMS.md` for the score weight of each. |
 | `earning_summary.by_source[].source_type` | `offer`, `daily_checkin`, `referral`, `game`, `streak`, `withdrawal`, `redeem`, `lucky_draw`, `achievement`, `challenge`, `convert`, `admin_adjustment`, `offerwall` | Only sources that actually credited this user appear. |
 
 ## Example

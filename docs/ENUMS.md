@@ -160,7 +160,7 @@ Not a fixed enum — a client-supplied JSON object stored as-is in `user_devices
 
 ### `risk_flags` — device / user fraud flags
 
-The fraud signals that fired, stored on both `user_devices.risk_flags` and the user aggregate `users.fraud_flags` (jsonb array). Server-computed, never returned in any response. Scored and stored only — nothing is blocked on them yet.
+The fraud signals that fired, stored on both `user_devices.risk_flags` and the user aggregate `users.fraud_flags` (jsonb array). Server-computed, never returned in any response. Device flags are scored and stored only; `CONVERSION_COUNTRY_MISMATCH` comes from the offer-completion fraud rules (`src/modules/fraud/fraud.rules.ts`) and blocks the account.
 
 | Value | Meaning |
 |---|---|
@@ -169,6 +169,7 @@ The fraud signals that fired, stored on both `user_devices.risk_flags` and the u
 | `ROOTED` | The device appears rooted / jailbroken. |
 | `SIM_IP_COUNTRY_MISMATCH` | The SIM country and the IP-geolocation country differ. |
 | `VPN` | The IP resolves to a hosting / datacenter provider (VPN / proxy). |
+| `CONVERSION_COUNTRY_MISMATCH` | An offer was completed from a country other than the account's sign-up country (first device). Set by the fraud rules on a RewardTym completion, which suspends the account and skips the credit. Kept when device flags are recomputed. |
 
 `hardware_id` is the reinstall-surviving device id — SSAID on Android, IDFV on iOS, null on web. `sim_country_code` is ISO 3166-1 alpha-2, like `country_code`.
 
@@ -584,7 +585,7 @@ Every partner is an iframe integration — `offer_url` is always `click_url_temp
 
 ### `group` — Configuration Settings subtabs
 
-`currency`, `withdrawals`, `referrals`, `notifications`
+`currency`, `withdrawals`, `referrals`, `notifications`, `giftcard`, `fraud`
 
 One subtab each in the admin Configuration Settings tab. Returned by `GET /api/admin/settings`.
 
@@ -596,9 +597,11 @@ One subtab each in the admin Configuration Settings tab. Returned by `GET /api/a
 
 ### `setting_key` — the tunable catalogue
 
-`coins_per_usd`, `coins_per_gem`, `min_withdrawal_coins`, `min_withdrawal_coins_web`, `withdrawal_requires_kyc`, `withdrawal_requires_kyc_web`, `usdt_withdrawal_fee_percent`, `kyc_confidence_threshold`, `referral_max_coins_per_friend`, `referral_max_gems_per_friend`, `welcome_bonus_gems`, `push_quiet_hours_start`, `push_quiet_hours_end`
+`coins_per_usd`, `coins_per_gem`, `min_withdrawal_coins`, `min_withdrawal_coins_web`, `withdrawal_requires_kyc`, `withdrawal_requires_kyc_web`, `usdt_withdrawal_fee_percent`, `kyc_confidence_threshold`, `referral_max_coins_per_friend`, `referral_max_gems_per_friend`, `welcome_bonus_gems`, `push_quiet_hours_start`, `push_quiet_hours_end`, `fraud_block_country_mismatch`
 
 A key outside this list is rejected by `PATCH /api/admin/settings` with `CZDADM004`.
+
+`fraud_block_country_mismatch` (group `fraud`, `boolean`, default `true`): when on, a RewardTym completion from a country other than the account's sign-up country is not credited and the account is suspended (`CONVERSION_COUNTRY_MISMATCH`).
 
 `usdt_withdrawal_fee_percent` (group `withdrawals`, `decimal`, `%`, 0–50, default `7`): the USDT network fee, deducted from the payout. `gross_usd = amount_coins / coins_per_usd`, `fee_usd = round(gross_usd × fee% / 100, 2)`, `payout_usd = gross_usd − fee_usd`. The percent used is stored on each request, so a later change never alters an existing one.
 

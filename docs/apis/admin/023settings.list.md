@@ -123,9 +123,9 @@ None.
 
 | Field | Allowed values | Notes |
 |---|---|---|
-| `data[].group` | `currency`, `withdrawals`, `referrals`, `notifications` | One subtab of the Configuration Settings tab each. |
+| `data[].group` | `currency`, `withdrawals`, `referrals`, `notifications`, `giftcard`, `fraud` | One subtab of the Configuration Settings tab each. |
 | `data[].settings[].value_type` | `integer`, `decimal`, `boolean` | `integer` rejects decimals; `decimal` accepts them; `boolean` accepts only the strings `"true"` and `"false"`. |
-| `data[].settings[].setting_key` | `coins_per_usd`, `coins_per_gem`, `min_withdrawal_coins`, `min_withdrawal_coins_web`, `withdrawal_requires_kyc`, `withdrawal_requires_kyc_web`, `kyc_confidence_threshold`, `referral_max_coins_per_friend`, `referral_max_gems_per_friend`, `welcome_bonus_gems`, `push_quiet_hours_start`, `push_quiet_hours_end` | The full catalogue. A key not listed here is rejected by `PATCH` with `CZDADM004`. |
+| `data[].settings[].setting_key` | `coins_per_usd`, `coins_per_gem`, `min_withdrawal_coins`, `min_withdrawal_coins_web`, `withdrawal_requires_kyc`, `withdrawal_requires_kyc_web`, `kyc_confidence_threshold`, `referral_max_coins_per_friend`, `referral_max_gems_per_friend`, `welcome_bonus_gems`, `push_quiet_hours_start`, `push_quiet_hours_end`, `fraud_block_country_mismatch` | The full catalogue. A key not listed here is rejected by `PATCH` with `CZDADM004`. |
 
 ## Example
 
@@ -138,6 +138,7 @@ curl "$BASE/admin/settings" \
 
 - **The `rewards` group is gone.** The daily chest reward and the free scratch allowance moved to `PATCH /api/admin/daily/config`; `checkin_base_coins`, `daily_spin_limit` and the two streak targets were retired outright. Sending any of those keys to `PATCH /api/admin/settings` returns `CZDADM004`.
 - The `notifications` group holds the push quiet-hours window: `push_quiet_hours_start` and `push_quiet_hours_end`, each an hour of the user's own day, `0`–`23`. Marketing pushes that opt into quiet hours are held back for anyone whose local time falls inside it; `transaction` and `system` messages ignore it. A window that wraps midnight (22 → 8) is normal, and setting both to the same hour switches quiet hours off platform-wide.
+- The `fraud` group holds one on/off switch per offer-completion fraud rule. `fraud_block_country_mismatch` (default `true`) suspends an account that completes an offer from a country other than its sign-up country, and skips the credit.
 - Every value is a **string** on the wire, including numbers and booleans, because `app_settings.setting_value` is a text column. Parse using `value_type`.
 - A setting with `is_default: true` has no database row at all — the value comes from `SettingDefaults` in code. Saving it once creates the row and flips the flag.
 - Render the form from this response rather than hard-coding fields: `label`, `description`, `unit`, `min` and `max` are the whole spec, so a new setting appears in the panel with no frontend change.

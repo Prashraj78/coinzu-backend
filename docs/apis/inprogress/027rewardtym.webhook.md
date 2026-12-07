@@ -69,6 +69,7 @@ Account event:
 - `user.blocked` sets an `active` account to `suspended` and adds it to the in-memory blocked list, so its very next authenticated request is refused with `CZDAUTH021`.
 - `user.unblocked` restores only an account RewardTym suspended (`suspended` → `active`); `banned` and `deleted` accounts are never touched.
 - Both are idempotent: a retried delivery changes nothing.
+- Before an approved completion is credited, the fraud rules run (`src/modules/fraud/fraud.rules.ts`, each switched by a `fraud` group setting). A hit credits nothing, suspends an `active` account, adds the rule's flag to `users.fraud_flags`, posts to the ops Telegram chat and returns `blocked_fraud`. Today's rule: the payload `country` differs from the country of the account's first device (`CONVERSION_COUNTRY_MISMATCH`).
 - RewardTym sends account events for every block or unblock of a Coinzu user: its pre-redirect fraud gate on web clicks (`/v3/r?platform=web`), conversion-time fraud, and its admin panel. Deliveries are stored and retried on RewardTym's side.
 
 ## Response
@@ -79,7 +80,7 @@ Account event:
 { "success": true, "data": { "status": "user_blocked" } }
 ```
 
-`data.status` is one of `credited`, `reversed`, `duplicate`, `not_payable`, `user_not_found`, `invalid_payload`, `user_blocked`, `user_unblocked`.
+`data.status` is one of `credited`, `reversed`, `duplicate`, `not_payable`, `user_not_found`, `blocked_fraud`, `invalid_payload`, `user_blocked`, `user_unblocked`.
 
 ## Enum values
 

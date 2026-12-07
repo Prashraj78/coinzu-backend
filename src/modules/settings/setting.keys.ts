@@ -22,12 +22,18 @@ export const SettingKeys = {
   GIFT_CARD_SECONDARY_VENDOR: 'gift_card_secondary_vendor',
   GIFT_CARD_FAILOVER_ENABLED: 'gift_card_failover_enabled',
   GIFT_CARD_AUTO_PUBLISH: 'gift_card_auto_publish',
+  FRAUD_BLOCK_COUNTRY_MISMATCH: 'fraud_block_country_mismatch',
 } as const;
 
 export type SettingValueType = 'integer' | 'decimal' | 'boolean' | 'enum';
 
 export type SettingGroup =
-  'currency' | 'withdrawals' | 'referrals' | 'notifications' | 'giftcard';
+  | 'currency'
+  | 'withdrawals'
+  | 'referrals'
+  | 'notifications'
+  | 'giftcard'
+  | 'fraud';
 
 export interface SettingMeta {
   group: SettingGroup;
@@ -226,6 +232,13 @@ export const SettingCatalogue: Record<string, SettingMeta> = {
     min: 0,
     max: 100,
   },
+  [SettingKeys.FRAUD_BLOCK_COUNTRY_MISMATCH]: {
+    group: 'fraud',
+    label: 'Block offer completions from another country',
+    description:
+      'When on, an offer completed from a country other than the one the account signed up from is not credited, and the account is suspended and flagged CONVERSION_COUNTRY_MISMATCH. Off credits it as normal.',
+    value_type: 'boolean',
+  },
 };
 
 export const SettingGroupMeta: Record<
@@ -257,6 +270,11 @@ export const SettingGroupMeta: Record<
     description:
       'The gift-card store: which vendor fulfils orders, whether it is live, and the price markup.',
   },
+  fraud: {
+    label: 'Fraud rules',
+    description:
+      'Checks run on every offer completion before coins are credited. A hit suspends the account and alerts the ops chat.',
+  },
 };
 
 export const SettingDefaults: Record<string, string> = {
@@ -283,4 +301,5 @@ export const SettingDefaults: Record<string, string> = {
   [SettingKeys.GIFT_CARD_FAILOVER_ENABLED]: 'true',
   [SettingKeys.GIFT_CARD_AUTO_PUBLISH]: 'false',
   [SettingKeys.GIFT_CARD_MARKUP_PERCENT]: '0',
+  [SettingKeys.FRAUD_BLOCK_COUNTRY_MISMATCH]: 'true',
 };

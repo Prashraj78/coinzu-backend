@@ -9,6 +9,7 @@ import { Env } from '../../common/config/env';
 import { blockedUsers } from '../../common/guards/jwt-auth.guard';
 import { WalletService } from '../wallet/wallet.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { FraudService } from '../fraud/fraud.service';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,6 +35,7 @@ export class RewardtymPostbackService {
     private readonly users: Repository<User>,
     private readonly walletService: WalletService,
     private readonly notificationsService: NotificationsService,
+    private readonly fraudService: FraudService,
   ) {}
 
   async handle(payload: Record<string, unknown>): Promise<{ status: string }> {
@@ -83,6 +85,15 @@ export class RewardtymPostbackService {
       select: { cz_user_id: true },
     });
     if (!user) return { status: 'user_not_found' };
+
+    const flags = await this.fraudService.screenConversion({
+      user_id,
+      conversion_id,
+      offer_name,
+      country: this.readString(payload, 'country'),
+      ip: this.readString(payload, 'ip'),
+    });
+    if (flags.length > 0) return { status: 'blocked_fraud' };
 
     if (coins > 0) {
       await this.walletService.credit({

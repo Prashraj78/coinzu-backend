@@ -127,7 +127,7 @@ None.
 | `data[].role` | `user`, `admin` | Always `user` on this endpoint — see the field description above. |
 | `data[].status` | `active`, `suspended`, `banned`, `deleted` | Account state. |
 | `status` (query) | `active`, `suspended`, `banned`, `deleted`, `blocked` | `blocked` is filter-only and matches `suspended` + `banned`. |
-| `data[].fraud_flags[]` | `SHARED_HARDWARE_ID`, `EMULATOR`, `ROOTED`, `SIM_IP_COUNTRY_MISMATCH`, `VPN` | See `../../ENUMS.md` for the score weight of each. |
+| `data[].fraud_flags[]` | `SHARED_HARDWARE_ID`, `EMULATOR`, `ROOTED`, `SIM_IP_COUNTRY_MISMATCH`, `VPN`, `CONVERSION_COUNTRY_MISMATCH` | See `../../ENUMS.md` for the score weight of each. |
 
 ## Example
 
