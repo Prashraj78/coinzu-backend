@@ -706,6 +706,15 @@ curl $BASE/redeem/orders/a91f4e07-2c68-4b35-9d80-51e6f3b7a2c4/code \
   -H 'Authorization: Bearer $TOKEN'
 ```
 
+### GET /api/redeem/unlock
+
+Whether the first gift card is unlocked, and the offer progress toward it. — [`apis/inprogress/032redeem.unlock.md`](apis/inprogress/032redeem.unlock.md)
+
+```bash
+curl $BASE/redeem/unlock \
+  -H 'Authorization: Bearer $TOKEN'
+```
+
 ### POST /api/redeem/webhooks/phaze
 
 Phaze order-status webhook; re-reads the order from Phaze and settles it. — [`apis/inprogress/024redeem.webhooks.phaze.md`](apis/inprogress/024redeem.webhooks.phaze.md)

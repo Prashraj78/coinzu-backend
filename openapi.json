@@ -2960,6 +2960,46 @@
         ]
       }
     },
+    "/api/redeem/unlock": {
+      "get": {
+        "operationId": "RedeemController_unlock",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GiftCardUnlockDto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Whether the first gift card is unlocked, and the offer progress toward it",
+        "tags": [
+          "redeem"
+        ]
+      }
+    },
     "/api/redeem/products/{id}": {
       "get": {
         "operationId": "RedeemController_getProduct",
@@ -12112,6 +12152,31 @@
           "synced_at"
         ]
       },
+      "GiftCardUnlockDto": {
+        "type": "object",
+        "properties": {
+          "offers_required": {
+            "type": "number",
+            "example": 1,
+            "description": "Approved offers needed before the first gift card. 0 = no rule."
+          },
+          "offers_completed": {
+            "type": "number",
+            "example": 0,
+            "description": "Approved offers the user has completed, reversals excluded."
+          },
+          "unlocked": {
+            "type": "boolean",
+            "example": false,
+            "description": "True once the user may order: the rule is met, off, or they already have a gift card."
+          }
+        },
+        "required": [
+          "offers_required",
+          "offers_completed",
+          "unlocked"
+        ]
+      },
       "GiftCardOrderDto": {
         "type": "object",
         "properties": {
@@ -13453,6 +13518,16 @@
               "games"
             ],
             "description": "Where the tile sends the app."
+          },
+          "reward_coins": {
+            "type": "number",
+            "example": 100,
+            "description": "Coins paid when it is finished."
+          },
+          "reward_gems": {
+            "type": "number",
+            "example": 0,
+            "description": "Gems paid when it is finished."
           },
           "icon_url": {
             "type": "string",

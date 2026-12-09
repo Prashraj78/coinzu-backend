@@ -92,3 +92,14 @@ export class GiftCardCodeDto {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   fulfilled_at: Date | null;
 }
+
+export class GiftCardUnlockDto {
+  @ApiProperty({ example: 1, description: 'Approved offers needed before the first gift card. 0 = no rule.' })
+  offers_required: number;
+
+  @ApiProperty({ example: 0, description: 'Approved offers the user has completed, reversals excluded.' })
+  offers_completed: number;
+
+  @ApiProperty({ example: false, description: 'True once the user may order: the rule is met, off, or they already have a gift card.' })
+  unlocked: boolean;
+}

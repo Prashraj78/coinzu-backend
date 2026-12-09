@@ -78,6 +78,7 @@ None.
 | 400 | `CZDRDM002` | This gift card is no longer available. | The product is not on sale any more. | `ProductUnavailableIcon` |
 | 400 | `CZDWLT002` | You do not have enough coins for this. | The coin balance is lower than `price_coins`. | `InsufficientCoinsIcon` |
 | 403 | `CZDWLT007` | Please complete identity verification before withdrawing. | Face verification is required on this platform (`withdrawal_requires_kyc` app / `withdrawal_requires_kyc_web` web) and the user is not `verified`. | `KycRequiredIcon` |
+| 403 | `CZDRDM008` | Complete an offer and every gift card opens up. Your coins stay in your wallet. | The user has no gift card yet and fewer approved offers than `gift_card_first_order_min_offers`. See `GET /api/redeem/unlock`. | `OfferRequiredIcon` |
 | 400 | `CZDCOMM001` | Please check the details you entered and try again. | A field failed validation, or an unknown field was sent. | `ValidationFailedIcon` |
 | 401 | `CZDAUTH005` | Please sign in to continue. | Authorization header is missing. | `SignInRequiredIcon` |
 | 401 | `CZDAUTH003` | Your session has expired. Please sign in again. | Access token has expired. | `SessionExpiredIcon` |

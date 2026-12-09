@@ -165,6 +165,7 @@ Buy entries, spin, and see who won. Replaces the retired `lucky-draw` module.
 | `GET /api/redeem/orders` | user token | Lists the gift card orders of the signed-in user, newest first. | [015](apis/inprogress/015redeem.orders.list.md) |
 | `GET /api/redeem/orders/:id` | user token | Returns one of the signed-in user’s gift card orders. | [016](apis/inprogress/016redeem.orders.get.md) |
 | `GET /api/redeem/orders/:id/code` | user token | Reveals the gift card code of a fulfilled order. | [017](apis/inprogress/017redeem.orders.code.md) |
+| `GET /api/redeem/unlock` | user token | Whether the first gift card is unlocked, and the offer progress toward it. | [032](apis/inprogress/032redeem.unlock.md) |
 | `POST /api/redeem/webhooks/phaze` | public (secret header) | Phaze order-status webhook; re-reads the order from Phaze and settles it. | [024](apis/inprogress/024redeem.webhooks.phaze.md) |
 
 ## KYC — 1 endpoint

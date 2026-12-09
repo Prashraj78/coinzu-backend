@@ -22,6 +22,7 @@ export const SettingKeys = {
   GIFT_CARD_SECONDARY_VENDOR: 'gift_card_secondary_vendor',
   GIFT_CARD_FAILOVER_ENABLED: 'gift_card_failover_enabled',
   GIFT_CARD_AUTO_PUBLISH: 'gift_card_auto_publish',
+  GIFT_CARD_FIRST_ORDER_MIN_OFFERS: 'gift_card_first_order_min_offers',
   FRAUD_BLOCK_COUNTRY_MISMATCH: 'fraud_block_country_mismatch',
 } as const;
 
@@ -222,6 +223,16 @@ export const SettingCatalogue: Record<string, SettingMeta> = {
       'When a sync finds a card that is not in the catalogue yet, put it in the store straight away. Off keeps the store curated: new cards arrive hidden until you switch them on.',
     value_type: 'boolean',
   },
+  [SettingKeys.GIFT_CARD_FIRST_ORDER_MIN_OFFERS]: {
+    group: 'giftcard',
+    label: 'Offers before the first gift card',
+    description:
+      'Approved offers a user must complete before their first gift card. Reversed offers do not count. 0 turns the rule off; later orders are never gated.',
+    value_type: 'integer',
+    unit: 'offers',
+    min: 0,
+    max: 20,
+  },
   [SettingKeys.GIFT_CARD_MARKUP_PERCENT]: {
     group: 'giftcard',
     label: 'Price markup',
@@ -296,6 +307,7 @@ export const SettingDefaults: Record<string, string> = {
   [SettingKeys.PUSH_QUIET_HOURS_START]: '22',
   [SettingKeys.PUSH_QUIET_HOURS_END]: '8',
   [SettingKeys.GIFT_CARD_ENABLED]: 'true',
+  [SettingKeys.GIFT_CARD_FIRST_ORDER_MIN_OFFERS]: '1',
   [SettingKeys.GIFT_CARD_ACTIVE_VENDOR]: 'phaze',
   [SettingKeys.GIFT_CARD_SECONDARY_VENDOR]: 'reloadly',
   [SettingKeys.GIFT_CARD_FAILOVER_ENABLED]: 'true',

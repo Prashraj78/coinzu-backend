@@ -142,6 +142,7 @@ The global `HttpExceptionFilter` turns that into the response above. Rows marked
 | `CZDRDM005` | 400 | Your gift card code is not ready yet. Please check back soon. | Order status is still pending; no code has been issued. | `CodeNotReadyIcon` |
 | `CZDRDM006` | 401 | We could not verify this request. | The gift-card vendor webhook did not carry the shared secret we registered. | `RequestUnverifiedIcon` |
 | `CZDRDM007` | 403 | Gift cards are available in the app. On the website, withdraw to USDT. | Gift card orders are app only; the request came from the web (`X-Device-Type` / User-Agent). | `WrongPlatformIcon` |
+| `CZDRDM008` | 403 | Complete an offer and every gift card opens up. Your coins stay in your wallet. | First gift card order refused: fewer approved, unreversed offers than `gift_card_first_order_min_offers`. | `OfferRequiredIcon` |
 
 ## Referrals — `CZDREF`
 

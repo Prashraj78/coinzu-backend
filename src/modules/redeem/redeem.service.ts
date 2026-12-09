@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import type { DevicePlatformType } from '../../database/entities/user-device.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository, SelectQueryBuilder } from 'typeorm';
+import { DataSource, In, Repository, SelectQueryBuilder } from 'typeorm';
 import { GiftCardProduct } from '../../database/entities/gift-card-product.entity';
 import { GiftCardOrder } from '../../database/entities/gift-card-order.entity';
 import { User } from '../../database/entities/user.entity';
@@ -227,6 +227,30 @@ export class RedeemService {
     return product;
   }
 
+  /** The first gift card needs N approved offers; later orders are never gated. */
+  async unlockStatus(user_id: string) {
+    const [required, hasOrder, [{ count }]] = await Promise.all([
+      this.settingsService.getNumber(SettingKeys.GIFT_CARD_FIRST_ORDER_MIN_OFFERS),
+      this.orders.exists({ where: { user_id, status: In(['pending', 'fulfilled']) } }),
+      this.dataSource.query<{ count: string }[]>(
+        `SELECT COUNT(*) AS count FROM wallet_transactions t
+         WHERE t.user_id = $1 AND t.type = 'earn'
+           AND t.source_type IN ('offer', 'offerwall', 'rewardtym')
+           AND NOT EXISTS (
+             SELECT 1 FROM wallet_transactions r
+             WHERE r.user_id = t.user_id AND r.type = 'reversal'
+               AND r.source_type = t.source_type AND r.source_id = t.source_id)`,
+        [user_id],
+      ),
+    ]);
+    const offers_completed = Number(count);
+    return {
+      offers_required: required,
+      offers_completed,
+      unlocked: hasOrder || offers_completed >= required,
+    };
+  }
+
   /** Charges coins first, then asks the vendor for a code. */
   async order(
     user_id: string,
@@ -256,6 +280,11 @@ export class RedeemService {
     if (requiresKyc && user?.kyc_status !== 'verified') {
       throw new ForbiddenException({
         cz_error_code: CzWalletErrorCodes.KYC_REQUIRED,
+      });
+    }
+    if (!(await this.unlockStatus(user_id)).unlocked) {
+      throw new ForbiddenException({
+        cz_error_code: CzRedeemErrorCodes.OFFER_REQUIRED,
       });
     }
     const [product, plan] = await Promise.all([

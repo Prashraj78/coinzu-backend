@@ -115,6 +115,7 @@ export const CzRedeemErrorCodes = {
   CODE_NOT_READY: 'CZDRDM005',
   WEBHOOK_UNAUTHORIZED: 'CZDRDM006',
   GIFT_CARD_APP_ONLY: 'CZDRDM007',
+  OFFER_REQUIRED: 'CZDRDM008',
 } as const;
 
 /** Referral module error codes */
@@ -223,6 +224,7 @@ export const CzErrorIcon = {
   SESSION_INVALID: 'SessionInvalidIcon',
   SIGN_IN_REQUIRED: 'SignInRequiredIcon',
   PERMISSION_DENIED: 'PermissionDeniedIcon',
+  OFFER_REQUIRED: 'OfferRequiredIcon',
   OTP_INCORRECT: 'OtpIncorrectIcon',
   OTP_EXPIRED: 'OtpExpiredIcon',
   TOO_MANY_ATTEMPTS: 'TooManyAttemptsIcon',
@@ -740,6 +742,12 @@ export const CzErrorMap: Record<
     message: 'Gift cards are available in the app. On the website, withdraw to USDT.',
     description: 'Gift card orders are app only; the request came from the web (X-Device-Type / User-Agent).',
     icon: CzErrorIcon.WRONG_PLATFORM,
+  },
+  [CzRedeemErrorCodes.OFFER_REQUIRED]: {
+    message: 'Complete an offer and every gift card opens up. Your coins stay in your wallet.',
+    description:
+      'First gift card order refused: the user has fewer approved, unreversed offers than gift_card_first_order_min_offers.',
+    icon: CzErrorIcon.OFFER_REQUIRED,
   },
   [CzReferralErrorCodes.SELF_REFERRAL]: {
     message: 'You cannot use your own referral code.',

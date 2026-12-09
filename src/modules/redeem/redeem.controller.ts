@@ -29,6 +29,7 @@ import {
   GiftCardCodeDto,
   GiftCardOrderDto,
   GiftCardProductDto,
+  GiftCardUnlockDto,
 } from './dto/redeem.response';
 
 @ApiTags('redeem')
@@ -55,6 +56,13 @@ export class RedeemController {
   async categories() {
     const data = await this.redeemService.listCategories();
     return { data, total: data.length };
+  }
+
+  @Get('unlock')
+  @ApiOperation({ summary: 'Whether the first gift card is unlocked, and the offer progress toward it' })
+  @ApiData(GiftCardUnlockDto)
+  unlock(@CurrentUser() user: RequestUser) {
+    return this.redeemService.unlockStatus(user.cz_user_id);
   }
 
   @Get('products/:id')
