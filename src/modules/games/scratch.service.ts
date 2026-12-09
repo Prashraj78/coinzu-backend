@@ -57,21 +57,10 @@ export class ScratchService {
   }
 
   async scratch(user_id: string) {
-    const [used, all, granted] = await Promise.all([
+    const [used, all] = await Promise.all([
       this.countToday(user_id),
       this.cards.find({ where: { is_active: true } }),
-      this.grants.count({
-        where: { user_id, date: todayDate(), used_at: IsNull() },
-      }),
     ]);
-    // Nothing to scratch until the quiz hands one over.
-    if (granted <= 0) {
-      throw new BadRequestException({
-        cz_error_code: used
-          ? CzGameErrorCodes.SCRATCH_ALREADY_USED
-          : CzGameErrorCodes.SCRATCH_NOT_EARNED,
-      });
-    }
     // A prize can be gated behind a medal tier, so the pool is per-user.
     const pool = await this.eligiblePool(user_id, all);
     if (!pool.length) {
@@ -80,27 +69,39 @@ export class ScratchService {
       });
     }
 
+    // Spend the oldest unused quiz card in one statement, so two taps can't scratch it twice.
+    const claim = await this.grants
+      .createQueryBuilder()
+      .update()
+      .set({ used_at: () => 'now()' })
+      .where(
+        `cz_scratch_card_grant_id = (SELECT g.cz_scratch_card_grant_id FROM scratch_card_grants g
+          WHERE g.user_id = :user_id AND g.date = :date AND g.used_at IS NULL
+          ORDER BY g.created_at LIMIT 1 FOR UPDATE SKIP LOCKED)`,
+        { user_id, date: todayDate() },
+      )
+      .execute();
+    // Nothing to scratch until the quiz hands one over.
+    if (!claim.affected) {
+      throw new BadRequestException({
+        cz_error_code: used
+          ? CzGameErrorCodes.SCRATCH_ALREADY_USED
+          : CzGameErrorCodes.SCRATCH_NOT_EARNED,
+      });
+    }
+
     const won = pickByWeight(pool);
     // A prize can be a range; the exact amount is drawn here, not stored on it.
     const coins = pickInRange(won.reward_coins, won.reward_coins_max);
     const gems = pickInRange(won.reward_gems, won.reward_gems_max);
-    const row = this.history.create({
-      user_id,
-      card_id: won.cz_scratch_card_id,
-      reward_coins: coins,
-      reward_gems: gems,
-    });
-    const saved = await this.history.save(row);
-
-    // Every scratch spends a card the quiz granted — the oldest one first.
-    const grant = await this.grants.findOne({
-      where: { user_id, date: todayDate(), used_at: IsNull() },
-      order: { created_at: 'ASC' },
-    });
-    if (grant) {
-      grant.used_at = new Date();
-      await this.grants.save(grant);
-    }
+    const saved = await this.history.save(
+      this.history.create({
+        user_id,
+        card_id: won.cz_scratch_card_id,
+        reward_coins: coins,
+        reward_gems: gems,
+      }),
+    );
 
     await this.payReward(user_id, saved.cz_scratch_history_id, coins, gems);
     await Promise.all([
@@ -114,7 +115,9 @@ export class ScratchService {
       label: won.label,
       reward_coins: coins,
       reward_gems: gems,
-      cards_left: Math.max(granted - 1, 0),
+      cards_left: await this.grants.count({
+        where: { user_id, date: todayDate(), used_at: IsNull() },
+      }),
     };
   }
 

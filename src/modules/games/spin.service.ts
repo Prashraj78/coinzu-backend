@@ -55,16 +55,10 @@ export class SpinService {
   }
 
   async spin(user_id: string) {
-    const [limit, used, segments] = await Promise.all([
+    const [limit, segments] = await Promise.all([
       this.dailyLimit(),
-      this.countToday(user_id),
       this.configs.find({ where: { is_active: true } }),
     ]);
-    if (used >= limit) {
-      throw new BadRequestException({
-        cz_error_code: CzGameErrorCodes.SPIN_ALREADY_USED,
-      });
-    }
     if (!segments.length) {
       throw new BadRequestException({
         cz_error_code: CzGameErrorCodes.SPIN_NOT_CONFIGURED,
@@ -75,13 +69,27 @@ export class SpinService {
     // The wedge advertises its payout, so it pays exactly that.
     const coins = won.reward_coins;
     const gems = won.reward_gems;
-    const row = this.history.create({
-      user_id,
-      config_id: won.cz_spin_wheel_config_id,
-      reward_coins: coins,
-      reward_gems: gems,
+    // Per-user lock: two taps at once must not both pass the daily count.
+    const { saved, used } = await this.history.manager.transaction(async (m) => {
+      await m.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`spin:${user_id}`]);
+      const used = await m.count(SpinHistory, {
+        where: { user_id, played_at: Between(startOfTodayUtc(), new Date()) },
+      });
+      if (used >= limit) {
+        throw new BadRequestException({
+          cz_error_code: CzGameErrorCodes.SPIN_ALREADY_USED,
+        });
+      }
+      const saved = await m.save(
+        m.create(SpinHistory, {
+          user_id,
+          config_id: won.cz_spin_wheel_config_id,
+          reward_coins: coins,
+          reward_gems: gems,
+        }),
+      );
+      return { saved, used };
     });
-    const saved = await this.history.save(row);
 
     await this.payReward(user_id, saved.cz_spin_history_id, coins, gems);
     await Promise.all([
