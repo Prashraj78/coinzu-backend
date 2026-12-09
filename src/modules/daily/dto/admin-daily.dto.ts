@@ -50,7 +50,21 @@ export class UpdateChallengeDto {
   @IsIn(ACTIONS)
   action?: (typeof ACTIONS)[number];
 
+  @ApiPropertyOptional({ example: 100, description: 'Coins paid when it is finished.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000)
+  reward_coins?: number;
 
+  @ApiPropertyOptional({ example: 0, description: 'Gems paid when it is finished.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000)
+  reward_gems?: number;
 
   @ApiPropertyOptional({ example: 'https://cdn.coinzu.app/challenges/spin.png' })
   @IsOptional()
