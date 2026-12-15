@@ -101,11 +101,23 @@ export class StreakService {
     }
 
     const continuing = streak.last_claimed_date === yesterdayDate();
-    streak.current_day = day_number;
-    streak.longest_day = Math.max(streak.longest_day, day_number);
-    if (!continuing) streak.streak_start_date = today;
-    streak.last_claimed_date = today;
-    await this.streaks.save(streak);
+    // Conditional write: of two taps at once, only one moves the streak and gets paid.
+    const { affected } = await this.streaks
+      .createQueryBuilder()
+      .update()
+      .set({
+        current_day: day_number,
+        longest_day: Math.max(streak.longest_day, day_number),
+        last_claimed_date: today,
+        ...(continuing ? {} : { streak_start_date: today }),
+      })
+      .where('cz_user_id = :user_id AND (last_claimed_date IS NULL OR last_claimed_date <> :today)', { user_id, today })
+      .execute();
+    if (!affected) {
+      throw new BadRequestException({
+        cz_error_code: CzGameErrorCodes.STREAK_ALREADY_CLAIMED,
+      });
+    }
 
     const checkin = await this.recordCheckin(user_id, today, day_number);
     const credited = await this.payReward(user_id, config, checkin.cz_daily_checkin_id);
@@ -124,8 +136,8 @@ export class StreakService {
       reward_gems: credited.gems,
       label: config.label,
       is_milestone: config.is_milestone,
-      current_day: streak.current_day,
-      longest_day: streak.longest_day,
+      current_day: day_number,
+      longest_day: Math.max(streak.longest_day, day_number),
       cycle_days: CYCLE_DAYS,
       /** True on the day the user finished the whole board. */
       cycle_completed: day_number === CYCLE_DAYS,

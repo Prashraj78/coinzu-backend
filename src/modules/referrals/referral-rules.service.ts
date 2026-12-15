@@ -355,10 +355,22 @@ export class ReferralRulesService {
         (!meta.uses_threshold || progress >= r.threshold),
     );
     if (!due.length) return;
+    // Same phone or same network as the inviter: likely a self-invite, so nothing is paid.
+    if (await this.sharesDeviceOrIp(referral.referrer_id, referred_id)) return;
 
     for (const rule of due) {
       await this.payOne(referral, rule);
     }
+  }
+
+  private async sharesDeviceOrIp(referrer_id: string, referred_id: string): Promise<boolean> {
+    const rows = await this.referrals.query<unknown[]>(
+      `SELECT 1 FROM user_devices a JOIN user_devices b
+         ON a.hardware_id = b.hardware_id OR a.ip_address = b.ip_address
+       WHERE a.cz_user_id = $1 AND b.cz_user_id = $2 LIMIT 1`,
+      [referrer_id, referred_id],
+    );
+    return rows.length > 0;
   }
 
   /** One step. Clamped by the cap, claimed by the unique index, then credited. */

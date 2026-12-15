@@ -110,9 +110,15 @@ export class ChallengesService {
       });
     }
 
-    row.status = 'claimed';
-    row.claimed_at = new Date();
-    await this.progress.save(row);
+    const { affected } = await this.progress.update(
+      { cz_user_challenge_progress_id: row.cz_user_challenge_progress_id, status: 'completed' },
+      { status: 'claimed', claimed_at: new Date() },
+    );
+    if (!affected) {
+      throw new BadRequestException({
+        cz_error_code: CzGameErrorCodes.CHALLENGE_ALREADY_CLAIMED,
+      });
+    }
 
     if (challenge.reward_coins > 0) {
       await this.walletService.credit({

@@ -7,7 +7,8 @@ import { User } from '../../database/entities/user.entity';
 import { CzOfferErrorCodes } from '../../common/errors/error.constants';
 import { Env } from '../../common/config/env';
 import { blockedUsers } from '../../common/guards/jwt-auth.guard';
-import { WalletService } from '../wallet/wallet.service';
+import { LedgerEntry, WalletService } from '../wallet/wallet.service';
+import { isUniqueViolation } from '../../common/utils/db.util';
 import { NotificationsService } from '../notifications/notifications.service';
 import { FraudService } from '../fraud/fraud.service';
 
@@ -95,30 +96,20 @@ export class RewardtymPostbackService {
     });
     if (flags.length > 0) return { status: 'blocked_fraud' };
 
+    const entries: LedgerEntry[] = [];
     if (coins > 0) {
-      await this.walletService.credit({
-        user_id,
-        currency: 'coin',
-        amount: coins,
-        type: 'earn',
-        source_type: 'rewardtym',
-        source_id,
-        note,
-        revenue_usd,
-      });
+      entries.push({ user_id, currency: 'coin', amount: coins, type: 'earn', source_type: 'rewardtym', source_id, note, revenue_usd });
     }
     if (gems > 0) {
-      await this.walletService.credit({
-        user_id,
-        currency: 'gem',
-        amount: gems,
-        type: 'earn',
-        source_type: 'rewardtym',
-        source_id,
-        note,
-        // Revenue is booked once per conversion: on the coin row, else here.
-        revenue_usd: coins > 0 ? null : revenue_usd,
-      });
+      // Revenue is booked once per conversion: on the coin row, else here.
+      entries.push({ user_id, currency: 'gem', amount: gems, type: 'earn', source_type: 'rewardtym', source_id, note, revenue_usd: coins > 0 ? null : revenue_usd });
+    }
+    // Two deliveries racing past the check above: the unique index rejects the second, all or nothing.
+    try {
+      await this.walletService.creditMany(entries);
+    } catch (err) {
+      if (isUniqueViolation(err)) return { status: 'duplicate' };
+      throw err;
     }
 
     if (coins > 0 || gems > 0) {

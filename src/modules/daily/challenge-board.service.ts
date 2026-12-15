@@ -13,6 +13,7 @@ import { addDaysToDate, todayDate } from '../../common/utils/date.util';
 import { SettingsService } from '../settings/settings.service';
 import { SettingKeys } from '../settings/setting.keys';
 import { WalletService } from '../wallet/wallet.service';
+import { isUniqueViolation } from '../../common/utils/db.util';
 
 /** One spin a day, matching SpinService. */
 const DAILY_SPINS = 1;
@@ -256,9 +257,15 @@ export class ChallengeBoardService {
       });
     }
 
-    const claim = await this.chests.save(
-      this.chests.create({ user_id, date, reward_coins: coins, reward_gems: gems }),
-    );
+    // The (user_id, date) unique index makes the second of two taps fail here, before any payout.
+    const claim = await this.chests
+      .save(this.chests.create({ user_id, date, reward_coins: coins, reward_gems: gems }))
+      .catch((err: unknown) => {
+        if (!isUniqueViolation(err)) throw err;
+        throw new BadRequestException({
+          cz_error_code: CzGameErrorCodes.CHALLENGE_ALREADY_CLAIMED,
+        });
+      });
 
     if (coins > 0) {
       await this.wallet.credit({
