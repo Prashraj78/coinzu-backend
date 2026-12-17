@@ -23,30 +23,24 @@ export class CronLogService {
     triggered_by: string | null = null,
   ): Promise<void> {
     const started = Date.now();
-    const row = this.logs.create({
-      job_name,
-      status: 'running',
-      last_run_at: new Date(),
-      triggered_by,
-    });
-    const saved = await this.logs.save(row);
-
     try {
-      await work();
-      saved.status = 'success';
+      const saved = await this.logs.save(
+        this.logs.create({ job_name, status: 'running', last_run_at: new Date(), triggered_by }),
+      );
+      const error_message = await work().then(
+        () => null,
+        (error: unknown) => String(error),
+      );
+      if (error_message) this.logger.error(`Cron job ${job_name} failed: ${error_message}`);
+      await this.logs.update(saved.cz_cron_job_log_id, {
+        status: error_message ? 'failed' : 'success',
+        error_message,
+        duration_ms: Date.now() - started,
+        finished_at: new Date(),
+      });
     } catch (error) {
-      this.logger.error(`Cron job ${job_name} failed: ${String(error)}`);
-      saved.status = 'failed';
-      saved.error_message = String(error);
+      // The log table itself is unwritable (e.g. DB read-only); skip this run.
+      this.logger.error(`Cron job ${job_name} not run: ${String(error)}`);
     }
-
-    saved.duration_ms = Date.now() - started;
-    saved.finished_at = new Date();
-    await this.logs.update(saved.cz_cron_job_log_id, {
-      status: saved.status,
-      error_message: saved.error_message ?? null,
-      duration_ms: saved.duration_ms,
-      finished_at: saved.finished_at,
-    });
   }
 }

@@ -98,4 +98,9 @@ async function bootstrap(): Promise<void> {
   logger.log(`coinzu-backend listening on :${Env.port} (${Env.nodeEnv})`);
 }
 
+// A stray rejected background promise (cron, push, achievement) must log, not kill the server.
+process.on('unhandledRejection', (reason) => {
+  logger.error(`Unhandled rejection: ${String(reason)}`);
+});
+
 void bootstrap();
