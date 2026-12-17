@@ -1,6 +1,6 @@
 # Coinzu API docs
 
-157 endpoints across three folders. Every endpoint has its own file, numbered in reading order.
+159 endpoints across three folders. Every endpoint has its own file, numbered in reading order.
 
 | Folder | Count | What lives here |
 |---|---|---|
@@ -432,6 +432,8 @@ renumbers the folder, so identify an endpoint by its method and path.
 | `POST /api/admin/avatars/image` | admin token | Uploads an avatar image to R2 and returns its URL. | [089](apis/admin/089avatars.upload-image.md) |
 | `POST /api/admin/redeem/phaze/webhook` | admin token | Registers this backend as Phaze's order-status webhook. | [090](apis/admin/090redeem.phaze-webhook.md) |
 | `GET /api/admin/dashboard/economy` | admin token | Coins, gems, revenue, gift cards, withdrawals and outstanding balances for a date range, with a daily trend. | [091](apis/admin/091dashboard.economy.md) |
+| `GET /api/admin/dashboard/app-errors` | admin token | Unexpected errors users' apps received: totals, daily trend, per code and the newest 100. | [098](apis/admin/098dashboard.app-errors.md) |
+| `GET /api/admin/redeem/orders` | admin token | App withdrawals: every gift card order with its user, filterable, with per-status totals. | [099](apis/admin/099redeem.orders.md) |
 
 ## Withdrawals — 5 endpoints
 

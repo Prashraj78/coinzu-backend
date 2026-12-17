@@ -1000,6 +1000,51 @@ export const CzErrorMap: Record<
   },
 };
 
+/** Normal outcomes of what the user typed or did. Not logged to app_errors; everything else is. */
+export const CzExpectedErrorCodes: ReadonlySet<string> = new Set([
+  CzAuthErrorCodes.INVALID_CREDENTIALS,
+  CzAuthErrorCodes.TOKEN_EXPIRED,
+  CzAuthErrorCodes.TOKEN_INVALID,
+  CzAuthErrorCodes.TOKEN_MISSING,
+  CzAuthErrorCodes.REFRESH_TOKEN_INVALID,
+  CzAuthErrorCodes.OTP_INVALID,
+  CzAuthErrorCodes.OTP_EXPIRED,
+  CzAuthErrorCodes.EMAIL_NOT_VERIFIED,
+  CzAuthErrorCodes.PASSWORD_NOT_SET,
+  CzAuthErrorCodes.REFERRAL_CODE_INVALID,
+  CzAuthErrorCodes.LINK_EXPIRED,
+  CzAuthErrorCodes.VERIFICATION_RESEND_COOLDOWN,
+  CzAuthErrorCodes.EMAIL_NOT_REGISTERED,
+  CzUserErrorCodes.EMAIL_ALREADY_REGISTERED,
+  CzUserErrorCodes.ONBOARDING_ALREADY_DONE,
+  CzWalletErrorCodes.INSUFFICIENT_COINS,
+  CzWalletErrorCodes.INSUFFICIENT_GEMS,
+  CzWalletErrorCodes.BELOW_MINIMUM_WITHDRAWAL,
+  CzWalletErrorCodes.KYC_REQUIRED,
+  CzWalletErrorCodes.INVALID_CONVERT_AMOUNT,
+  CzWalletErrorCodes.PENDING_WITHDRAWAL_EXISTS,
+  CzWalletErrorCodes.INVALID_WALLET_ADDRESS,
+  CzWalletErrorCodes.TELEGRAM_CHANNEL_REQUIRED,
+  CzGameErrorCodes.CHALLENGE_NOT_COMPLETED,
+  CzGameErrorCodes.CHALLENGE_ALREADY_CLAIMED,
+  CzGameErrorCodes.ALREADY_CHECKED_IN,
+  CzGameErrorCodes.SPIN_ALREADY_USED,
+  CzGameErrorCodes.QUIZ_ALREADY_ATTEMPTED,
+  CzGameErrorCodes.SCRATCH_ALREADY_USED,
+  CzGameErrorCodes.SCRATCH_NOT_EARNED,
+  CzGameErrorCodes.DRAW_ALREADY_ENTERED,
+  CzGameErrorCodes.STREAK_ALREADY_CLAIMED,
+  CzGameErrorCodes.REWARD_ENTRY_COUNT_INVALID,
+  CzRedeemErrorCodes.OFFER_REQUIRED,
+  CzAchievementErrorCodes.ACHIEVEMENT_LOCKED,
+  CzAchievementErrorCodes.ACHIEVEMENT_ALREADY_CLAIMED,
+  CzKycErrorCodes.ALREADY_VERIFIED,
+  CzKycErrorCodes.REVIEW_IN_PROGRESS,
+  CzKycErrorCodes.NO_FACE_DETECTED,
+  CzKycErrorCodes.MULTIPLE_FACES_DETECTED,
+  CzCommonErrorCodes.RESOURCE_NOT_FOUND,
+]);
+
 const defaultError = CzErrorMap[CzCommonErrorCodes.INTERNAL_SERVER_ERROR];
 
 export function getCzErrorByCode(code: string): {

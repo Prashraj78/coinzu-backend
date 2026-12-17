@@ -17,6 +17,7 @@ import {
 } from '../../common/errors/error.constants';
 import { encryptText, decryptText } from '../../common/utils/crypto.util';
 import { toSkipTake } from '../../common/utils/pagination.util';
+import { signupMethodOf } from '../../common/utils/device-platform.util';
 import { SettingsService } from '../settings/settings.service';
 import { SettingKeys } from '../settings/setting.keys';
 import { WalletService } from '../wallet/wallet.service';
@@ -35,7 +36,7 @@ import {
   type TelegramRow,
 } from '../../external/telegram.external';
 import { ListProductsDto } from './dto/list-products.dto';
-import { AdminListProductsDto } from './dto/admin-list-products.dto';
+import { AdminListOrdersDto, AdminListProductsDto } from './dto/admin-list-products.dto';
 
 /** Same card across vendors: brand without vendor noise + face value in cents. */
 export function giftCardMatchKey(
@@ -646,6 +647,82 @@ export class RedeemService {
     }
   }
 
+  /**
+   * Admin App Withdrawals: every gift card order with its user and product, newest first.
+   * Two queries: the page (created_at index, LIMIT) and per-status totals for the same filters.
+   */
+  async listAdminOrders(query: AdminListOrdersDto) {
+    const { skip, take } = toSkipTake(query.page, query.limit);
+    const search = query.search?.trim() ? `%${query.search.trim()}%` : null;
+    const params = [query.date_from ?? null, query.date_end ?? null, search];
+    const from = `FROM gift_card_orders o
+      JOIN users u ON u.cz_user_id = o.user_id
+      LEFT JOIN gift_card_products p ON p.cz_gift_card_product_id = o.product_id
+      WHERE ($1::date IS NULL OR o.created_at >= $1::date)
+        AND ($2::date IS NULL OR o.created_at < $2::date + 1)
+        AND ($3::text IS NULL OR u.email ILIKE $3 OR u.name ILIKE $3 OR p.brand ILIKE $3 OR o.provider_order_id ILIKE $3)`;
+
+    const [rows, totals, coinsPerUsd] = await Promise.all([
+      this.dataSource.query(
+        `SELECT o.cz_gift_card_order_id, o.status, o.price_coins, o.provider_name, o.provider_order_id,
+                o.failure_reason, o.created_at, o.fulfilled_at,
+                p.brand, p.denomination, p.category, p.image_url,
+                u.cz_user_id, u.email, u.name, u.avatar_url, u.country, u.signup_platform, u.kyc_status,
+                u.status AS user_status, u.telegram_id, u.google_id, u.contact
+         ${from} AND ($4::varchar IS NULL OR o.status = $4)
+         ORDER BY o.created_at DESC LIMIT $5 OFFSET $6`,
+        [...params, query.status ?? null, take, skip],
+      ) as Promise<AdminOrderRow[]>,
+      this.dataSource.query(
+        `SELECT o.status, count(*)::int AS orders, coalesce(sum(o.price_coins), 0)::bigint AS coins,
+                count(DISTINCT o.user_id)::int AS users
+         ${from} GROUP BY o.status`,
+        params,
+      ) as Promise<{ status: string; orders: number; coins: string; users: number }[]>,
+      this.settingsService.getNumber(SettingKeys.COINS_PER_USD),
+    ]);
+
+    const usd = (coins: number) => (coinsPerUsd > 0 ? Math.round((coins / coinsPerUsd) * 100) / 100 : 0);
+    const by_status = Object.fromEntries(
+      (['pending', 'fulfilled', 'failed'] as const).map((status) => {
+        const row = totals.find((t) => t.status === status);
+        const coins = Number(row?.coins ?? 0);
+        return [status, { orders: row?.orders ?? 0, coins, usd: usd(coins), users: row?.users ?? 0 }];
+      }),
+    );
+
+    return {
+      data: rows.map((row) => ({
+        cz_gift_card_order_id: row.cz_gift_card_order_id,
+        status: row.status,
+        price_coins: row.price_coins,
+        usd: usd(row.price_coins),
+        provider_name: row.provider_name,
+        provider_order_id: row.provider_order_id,
+        failure_reason: row.failure_reason,
+        created_at: row.created_at,
+        fulfilled_at: row.fulfilled_at,
+        product: { brand: row.brand, denomination: row.denomination, category: row.category, image_url: row.image_url },
+        user: {
+          cz_user_id: row.cz_user_id,
+          name: row.name,
+          email: row.email,
+          avatar_url: row.avatar_url,
+          country: row.country,
+          signup_platform: row.signup_platform,
+          signup_method: signupMethodOf(row),
+          kyc_status: row.kyc_status,
+          status: row.user_status,
+          telegram_id: row.telegram_id,
+          contact: row.contact,
+        },
+      })),
+      total: query.status ? by_status[query.status].orders : totals.reduce((sum, t) => sum + t.orders, 0),
+      summary: by_status,
+      coins_per_usd: coinsPerUsd,
+    };
+  }
+
   /** The product is joined in, so this is one query no matter the page size. */
   async listOrders(user_id: string, page?: number, limit?: number) {
     const { skip, take } = toSkipTake(page, limit);
@@ -852,4 +929,30 @@ export class RedeemService {
     }
     return byBrand;
   }
+}
+
+export interface AdminOrderRow {
+  cz_gift_card_order_id: string;
+  status: string;
+  price_coins: number;
+  provider_name: string | null;
+  provider_order_id: string | null;
+  failure_reason: string | null;
+  created_at: Date;
+  fulfilled_at: Date | null;
+  brand: string | null;
+  denomination: string | null;
+  category: string | null;
+  image_url: string | null;
+  cz_user_id: string;
+  email: string;
+  name: string | null;
+  avatar_url: string | null;
+  country: string | null;
+  signup_platform: string;
+  kyc_status: string;
+  user_status: string;
+  telegram_id: string | null;
+  google_id: string | null;
+  contact: unknown;
 }

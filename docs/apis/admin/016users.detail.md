@@ -59,6 +59,7 @@ None.
 | `user.email_verified_at` | string (date-time) \| null | When the email was verified, if it has been. |
 | `user.phone_verified_at` | string (date-time) \| null | Always `null` today — phone OTP is retired. |
 | `user.last_login_at` | string (date-time) \| null | Last sign-in. |
+| `user.last_active_at` | string (date-time) \| null | Last signed-in request, written at most every 5 minutes. |
 | `user.created_at` | string (date-time) | When the account was created. |
 | `user.updated_at` | string (date-time) | Last profile update. |
 | `user.fraud_score` | integer | User-level fraud aggregate, 0–100 — the MAX of this user's device `risk_score` values. |
@@ -121,6 +122,7 @@ None.
 | `recent_withdrawals.total` | integer | Total withdrawal requests for this user, all pages. |
 | `recent_redeem_orders.data[]` | array | The 20 most recent gift card orders, newest first, each merged with `brand`/`denomination`/`image_url` from its product. Same row shape as `../inprogress/033redeem.orders.list.md`. |
 | `recent_redeem_orders.total` | integer | Total gift card orders for this user, all pages. |
+| `recent_errors[]` | array | The 20 most recent unexpected errors this user's app received, newest first. Same row shape as `recent[]` in [`098dashboard.app-errors.md`](098dashboard.app-errors.md), without the user fields. |
 
 ```json
 {
@@ -225,7 +227,8 @@ None.
     "referred_by": null,
     "recent_wallet_transactions": { "data": [], "total": 0 },
     "recent_withdrawals": { "data": [], "total": 0 },
-    "recent_redeem_orders": { "data": [], "total": 0 }
+    "recent_redeem_orders": { "data": [], "total": 0 },
+    "recent_errors": []
   }
 }
 ```

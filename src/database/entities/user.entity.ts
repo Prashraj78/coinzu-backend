@@ -159,6 +159,10 @@ export class User {
   @Column({ type: 'timestamptz', nullable: true })
   last_login_at: Date | null;
 
+  // Last signed-in request, written at most every few minutes by JwtAuthGuard.
+  @Column({ type: 'timestamptz', nullable: true })
+  last_active_at: Date | null;
+
   // Set when the user soft-deletes their own account (status -> 'deleted').
   // The row and its data stay; the admin hard delete is what wipes everything.
   @Column({ type: 'timestamptz', nullable: true })

@@ -198,6 +198,7 @@ export class UsersService {
         email_verified_at: true,
         phone_verified_at: true,
         last_login_at: true,
+        last_active_at: true,
         created_at: true,
         updated_at: true,
       },
@@ -651,12 +652,13 @@ export class UsersService {
         'u.contact',
         'u.created_at',
         'u.last_login_at',
+        'u.last_active_at',
         // select:false columns — pulled in explicitly for the admin risk badge.
         'u.fraud_score',
         'u.fraud_flags',
       ])
-      // Most recent sign-in first; never-signed-in accounts after them, newest first.
-      .orderBy('u.last_login_at', 'DESC', 'NULLS LAST')
+      // Most recently active first; never-active accounts after them, newest first.
+      .orderBy('u.last_active_at', 'DESC', 'NULLS LAST')
       .addOrderBy('u.created_at', 'DESC')
       .skip(skip)
       .take(take);

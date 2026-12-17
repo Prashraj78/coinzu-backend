@@ -13,7 +13,7 @@ import { Env } from '../../../common/config/env';
 import { GiftCardExternal } from '../../../external/gift-card.external';
 import { RedeemService } from '../../redeem/redeem.service';
 import { AdminToggleProductDto } from '../../redeem/dto/admin-toggle-product.dto';
-import { AdminListProductsDto } from '../../redeem/dto/admin-list-products.dto';
+import { AdminListOrdersDto, AdminListProductsDto } from '../../redeem/dto/admin-list-products.dto';
 
 @ApiTags('admin-redeem')
 @ApiBearerAuth()
@@ -73,6 +73,15 @@ export class AdminRedeemController {
   })
   products(@Query() query: AdminListProductsDto) {
     return this.redeemService.listAdminProducts(query);
+  }
+
+  @Get('orders')
+  @ApiOperation({
+    summary:
+      'App withdrawals: every gift card order with its user, filterable, newest first, with per-status totals (admin only)',
+  })
+  orders(@Query() query: AdminListOrdersDto) {
+    return this.redeemService.listAdminOrders(query);
   }
 
   @Get('categories')

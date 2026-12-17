@@ -90,6 +90,9 @@ export class UserDto {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   last_login_at: Date | null;
 
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  last_active_at: Date | null;
+
   @ApiProperty({ type: String, format: 'date-time' })
   created_at: Date;
 

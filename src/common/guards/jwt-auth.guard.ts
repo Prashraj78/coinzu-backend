@@ -32,6 +32,11 @@ export const blockedUsers = new Set<string>();
 
 const BLOCKED_REFRESH_MS = 60_000;
 
+/** users.last_active_at moves at most this often per user. */
+const ACTIVE_WRITE_MS = 5 * 60_000;
+/** Pending last-active stamps are written in one UPDATE this often, never on the request path. */
+const ACTIVE_FLUSH_MS = 30_000;
+
 /**
  * Verifies the bearer token and refuses blocked users. Identity comes from the
  * claims, so a request never costs a database read.
@@ -40,6 +45,9 @@ const BLOCKED_REFRESH_MS = 60_000;
 export class JwtAuthGuard implements CanActivate, OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(JwtAuthGuard.name);
   private refreshTimer?: NodeJS.Timeout;
+  private activeTimer?: NodeJS.Timeout;
+  private readonly activeWrittenAt = new Map<string, number>();
+  private pendingActive = new Set<string>();
 
   constructor(
     private readonly reflector: Reflector,
@@ -50,10 +58,14 @@ export class JwtAuthGuard implements CanActivate, OnModuleInit, OnModuleDestroy 
     await this.loadBlockedUsers();
     this.refreshTimer = setInterval(() => void this.loadBlockedUsers(), BLOCKED_REFRESH_MS);
     this.refreshTimer.unref();
+    this.activeTimer = setInterval(() => void this.flushActive(), ACTIVE_FLUSH_MS);
+    this.activeTimer.unref();
   }
 
-  onModuleDestroy(): void {
+  async onModuleDestroy(): Promise<void> {
     clearInterval(this.refreshTimer);
+    clearInterval(this.activeTimer);
+    await this.flushActive();
   }
 
   private async loadBlockedUsers(): Promise<void> {
@@ -91,7 +103,32 @@ export class JwtAuthGuard implements CanActivate, OnModuleInit, OnModuleDestroy 
         cz_error_code: CzAuthErrorCodes.ACCOUNT_BLOCKED,
       });
     }
+    if (req.user.role === 'user') this.touchActive(req.user.cz_user_id);
     return true;
+  }
+
+  /** A Map lookup per request; the DB write happens later, batched. */
+  private touchActive(cz_user_id: string): void {
+    const now = Date.now();
+    if (now - (this.activeWrittenAt.get(cz_user_id) ?? 0) < ACTIVE_WRITE_MS) return;
+    this.activeWrittenAt.set(cz_user_id, now);
+    this.pendingActive.add(cz_user_id);
+  }
+
+  private async flushActive(): Promise<void> {
+    const cutoff = Date.now() - ACTIVE_WRITE_MS;
+    for (const [id, at] of this.activeWrittenAt) if (at < cutoff) this.activeWrittenAt.delete(id);
+    if (!this.pendingActive.size) return;
+    const ids = [...this.pendingActive];
+    this.pendingActive = new Set();
+    try {
+      await this.dataSource.query(
+        `UPDATE users SET last_active_at = now() WHERE cz_user_id = ANY($1::uuid[])`,
+        [ids],
+      );
+    } catch (err) {
+      this.logger.warn(`last_active_at flush failed: ${String(err)}`);
+    }
   }
 
   private verify(token: string): Record<string, unknown> {

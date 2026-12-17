@@ -6,19 +6,55 @@ import {
   HttpStatus,
   Injectable,
   Logger,
+  OnModuleDestroy,
+  OnModuleInit,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { DataSource } from 'typeorm';
+import type { AuthenticatedRequest } from '../auth/request-user.types';
 import {
+  CzExpectedErrorCodes,
   getCzErrorByCode,
   CzAuthErrorCodes,
   CzCommonErrorCodes,
   type CzApiErrorResponse,
 } from '../errors/error.constants';
 
+/** Logged errors are written in one INSERT this often, never on the request path. */
+const ERROR_FLUSH_MS = 5_000;
+/** A burst beyond this is dropped rather than held in memory. */
+const ERROR_BUFFER_MAX = 2_000;
+const ERROR_RETENTION_DAYS = 90;
+const PRUNE_EVERY_MS = 6 * 60 * 60_000;
+
+type AppErrorInsert = [string | null, string, number, string, string, string, string | null];
+
+/** Admin screens and partner callbacks are not the user's app. */
+const UNTRACKED_PATH =
+  /^\/api\/(admin|health|offers\/postback|offerwall\/postback|redeem\/webhooks|rewardtym\/webhook)(\/|$)/;
+
 @Catch()
 @Injectable()
-export class HttpExceptionFilter implements ExceptionFilter {
+export class HttpExceptionFilter implements ExceptionFilter, OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(HttpExceptionFilter.name);
+  private buffer: AppErrorInsert[] = [];
+  private flushTimer?: NodeJS.Timeout;
+  private pruneTimer?: NodeJS.Timeout;
+
+  constructor(private readonly dataSource: DataSource) {}
+
+  onModuleInit(): void {
+    this.flushTimer = setInterval(() => void this.flush(), ERROR_FLUSH_MS);
+    this.flushTimer.unref();
+    this.pruneTimer = setInterval(() => void this.prune(), PRUNE_EVERY_MS);
+    this.pruneTimer.unref();
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    clearInterval(this.flushTimer);
+    clearInterval(this.pruneTimer);
+    await this.flush();
+  }
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
@@ -33,7 +69,53 @@ export class HttpExceptionFilter implements ExceptionFilter {
       );
     }
 
+    this.track(req, statusCode, body);
     res.status(statusCode).json(body);
+  }
+
+  /** Queues an unexpected error a user's app received; flush() writes it. */
+  private track(req: Request, statusCode: number, body: CzApiErrorResponse): void {
+    const user = (req as AuthenticatedRequest).user;
+    const path = req.originalUrl.split('?')[0];
+    if (user?.role === 'admin' || !path.startsWith('/api/') || UNTRACKED_PATH.test(path)) return;
+    if (CzExpectedErrorCodes.has(body.cz_error_code) || this.buffer.length >= ERROR_BUFFER_MAX) return;
+    this.buffer.push([
+      user?.cz_user_id ?? null,
+      body.cz_error_code,
+      statusCode,
+      req.method.slice(0, 8),
+      path.slice(0, 300),
+      body.cz_error_description.slice(0, 1000),
+      req.header('x-device-type')?.slice(0, 10) ?? null,
+    ]);
+  }
+
+  /** One multi-row INSERT per batch: unnest takes a column array each. */
+  private async flush(): Promise<void> {
+    if (!this.buffer.length) return;
+    const rows = this.buffer;
+    this.buffer = [];
+    const column = (i: number) => rows.map((r) => r[i]);
+    try {
+      await this.dataSource.query(
+        `INSERT INTO app_errors (cz_user_id, cz_error_code, status_code, method, path, description, platform)
+         SELECT * FROM unnest($1::uuid[], $2::varchar[], $3::int[], $4::varchar[], $5::varchar[], $6::text[], $7::varchar[])`,
+        [0, 1, 2, 3, 4, 5, 6].map(column),
+      );
+    } catch (err) {
+      this.logger.warn(`app_errors flush failed (${rows.length} rows): ${String(err)}`);
+    }
+  }
+
+  private async prune(): Promise<void> {
+    try {
+      await this.dataSource.query(
+        `DELETE FROM app_errors WHERE created_at < now() - make_interval(days => $1)`,
+        [ERROR_RETENTION_DAYS],
+      );
+    } catch (err) {
+      this.logger.warn(`app_errors prune failed: ${String(err)}`);
+    }
   }
 
   private normalize(exception: unknown): {

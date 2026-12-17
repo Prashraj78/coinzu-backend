@@ -26,6 +26,8 @@ throw new NotFoundException({ cz_error_code: CzRedeemErrorCodes.ORDER_NOT_FOUND 
 
 The global `HttpExceptionFilter` turns that into the response above. Rows marked *reserved* exist in the map but nothing throws them yet.
 
+Every error a user's app receives is also logged to `app_errors` (shown on the admin Dashboard) unless its code is in `CzExpectedErrorCodes`: normal outcomes like a wrong password or a withdrawal below the minimum. Add a new code there when it is an expected answer to what the user did.
+
 ## Auth — `CZDAUTH`
 
 | Code | Status | Message (shown to user) | Cause | Icon |

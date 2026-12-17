@@ -58,6 +58,7 @@ None.
 | `data[].role` | string | `user` for every row — admins are Rewardtym tokens, never a row here. |
 | `data[].status` | string | Account state. |
 | `data[].last_login_at` | string (date-time) \| null | Last sign-in. `null` if never recorded. |
+| `data[].last_active_at` | string (date-time) \| null | Last signed-in request, written at most every 5 minutes. `null` if never active. |
 | `data[].joined_at` | string (date-time) | When the account was created. |
 | `data[].coin_balance` | number | Current coin balance. |
 | `data[].gem_balance` | number | Current gem balance. |
@@ -138,7 +139,7 @@ curl "$BASE/admin/users?page=1&limit=20&search=shubham&status=active&tier=gold&d
 
 ## Notes
 
-- Ordered by `last_login_at` (most recent sign-in first); accounts that have never signed in come last, newest first. `last_login_at` is stamped on each sign-in (password, Google, Telegram), not on token refresh.
+- Ordered by `last_active_at` (most recently active first); accounts never active come last, newest first. `last_active_at` is stamped by the auth guard on any signed-in request (at most every 5 minutes); `last_login_at` only on each sign-in (password, Google, Telegram), not on token refresh.
 - Every user is listed, including a brand-new account with a zero wallet — wallets are created lazily on first use, and a user with no wallet row yet shows `coin_balance: 0, gem_balance: 0` here rather than a missing wallet.
 - `search` matches `email`, `name`, `phone`, `telegram_id` and `contact.value` independently (an `OR`) — a query only needs to hit one field, so a numeric Telegram id finds that Telegram sign-up.
 - `status`, `kyc_status`, `tier`, `country`, `date_from`, and `date_end` all combine with `search` and each other as `AND` filters — narrowing further whatever `search` (or its absence) already matched.

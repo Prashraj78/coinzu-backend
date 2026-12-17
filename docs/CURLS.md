@@ -1985,6 +1985,22 @@ Coins, gems, revenue, gift cards, withdrawals and outstanding balances for a dat
 curl "$BASE/admin/dashboard/economy?date_from=2026-11-01&date_end=2026-11-11" -H 'Authorization: Bearer $ADMIN_TOKEN'
 ```
 
+### GET /api/admin/dashboard/app-errors
+
+Unexpected errors users' apps received, per code and the newest 100. — [`apis/admin/098dashboard.app-errors.md`](apis/admin/098dashboard.app-errors.md)
+
+```bash
+curl "$BASE/admin/dashboard/app-errors?date_from=2026-12-11&date_end=2026-12-17" -H 'Authorization: Bearer $ADMIN_TOKEN'
+```
+
+### GET /api/admin/redeem/orders
+
+App withdrawals: every gift card order with its user, filterable, with per-status totals. — [`apis/admin/099redeem.orders.md`](apis/admin/099redeem.orders.md)
+
+```bash
+curl "$BASE/admin/redeem/orders?status=failed&page=1&limit=20" -H 'Authorization: Bearer $ADMIN_TOKEN'
+```
+
 ## Withdrawals
 
 Manual USDT payouts.
