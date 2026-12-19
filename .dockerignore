@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+docs
+scripts
+worker
+.env
+.env.*
+.git
+.wrangler
+*.log

@@ -177,8 +177,10 @@ export class PhazeProvider implements GiftCardProvider {
       undefined,
       CATALOG_TIMEOUT_MS,
     );
+    // Replaces our hook on any host (e.g. the old Render URL), so Phaze never calls two servers.
+    const path = new URL(url).pathname;
     for (const hook of Array.isArray(existing) ? existing : []) {
-      if (hook.url === url) {
+      if (hook.url === url || hook.url?.endsWith(path)) {
         await this.request(
           'DELETE',
           `/webhooks/${hook.id}`,

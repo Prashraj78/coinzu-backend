@@ -23,7 +23,10 @@
     "postinstall": "node -e \"process.env.RENDER && require('child_process').execSync('npm run build',{stdio:'inherit'})\"",
     "openapi:gen": "node -r dotenv/config -r ts-node/register -r tsconfig-paths/register scripts/gen-openapi.ts",
     "delete:user": "node -r dotenv/config -r ts-node/register -r tsconfig-paths/register scripts/delete-user.ts",
-    "delete:prashant": "USER_EMAIL=prashantrajputaaaa@gmail.com npm run delete:user"
+    "delete:prashant": "USER_EMAIL=prashantrajputaaaa@gmail.com npm run delete:user",
+    "cf:deploy": "wrangler deploy",
+    "cf:tail": "wrangler tail",
+    "cf:typecheck": "tsc --noEmit -p worker/tsconfig.json"
   },
   "dependencies": {
     "@aws-sdk/client-rekognition": "^3.1119.0",
@@ -55,6 +58,8 @@
     "uuid": "^14.0.2"
   },
   "devDependencies": {
+    "@cloudflare/containers": "^0.3.7",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@eslint/js": "^9.18.0",
     "@nestjs/cli": "^11.0.0",
     "@nestjs/schematics": "^11.0.0",
@@ -79,7 +84,8 @@
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.7.3",
-    "typescript-eslint": "^8.20.0"
+    "typescript-eslint": "^8.20.0",
+    "wrangler": "^4.176.0"
   },
   "jest": {
     "moduleFileExtensions": [

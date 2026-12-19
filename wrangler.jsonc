@@ -1,0 +1,39 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "coinzu-backend",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-08-13",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  "routes": [{ "pattern": "api.coinzu.online", "custom_domain": true }],
+
+  // Non-secret config. Secrets (DB, JWT, provider keys) are set with `wrangler secret put`.
+  "vars": {
+    "NODE_ENV": "production",
+    "API_BASE_URL": "https://api.coinzu.online",
+    // Crons run here; Render has CRON_DISABLED=true so no job runs twice.
+    "CRON_DISABLED": "false"
+  },
+
+  "containers": [
+    {
+      "name": "coinzu-backend-coinzubackend",
+      "class_name": "CoinzuBackend",
+      "image": "./Dockerfile",
+      "instance_type": "basic",
+      // One instance: the cron jobs run in-process and must not run twice.
+      "max_instances": 1,
+      "constraints": { "regions": ["ENAM"] }
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [{ "name": "BACKEND", "class_name": "CoinzuBackend" }]
+  },
+  // Containers require SQLite-backed Durable Objects.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CoinzuBackend"] }],
+
+  // Pings the container every minute (see `scheduled` in worker/index.ts).
+  "triggers": { "crons": ["* * * * *"] }
+}

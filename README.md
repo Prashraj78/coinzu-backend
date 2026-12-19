@@ -92,3 +92,11 @@ Then register it in `app.module.ts`.
 - `docs/API_DOC_TEMPLATE.md` — the shape the endpoint files follow.
 - `docs/ERROR_CODES.md` — all 90 `cz_error_code` values, their status and their message.
 - `docs/CONVENTIONS.md` — response shape, auth, time zone and naming rules.
+
+## Deploy
+
+Production runs on Cloudflare (Worker + Container, `wrangler.jsonc`, `worker/index.ts`) at `https://api.coinzu.online`, next to the database in us-east.
+
+- Run new migrations first: `npm run db:migrate:run`.
+- Deploy: `npm run cf:deploy`. Secrets: `npx wrangler secret put <KEY>`; the container restarts with new config on its next request.
+- Cron jobs run only on Cloudflare. Render (`coinzu-backend-q6mk.onrender.com`) still serves older app builds with `CRON_DISABLED=true` until it is shut down.

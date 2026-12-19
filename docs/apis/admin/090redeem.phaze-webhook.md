@@ -36,7 +36,7 @@ None.
 
 ### Success — `201`
 
-Registers `<API_BASE_URL>/api/redeem/webhooks/phaze` at Phaze with `PHAZE_WEBHOOK_SECRET` as the header value Phaze sends back. An earlier registration of the same URL is deleted first, so calling this twice is safe.
+Registers `<API_BASE_URL>/api/redeem/webhooks/phaze` at Phaze with `PHAZE_WEBHOOK_SECRET` as the header value Phaze sends back. Any earlier registration of this webhook path is deleted first, on any host (e.g. an old backend URL), so calling this twice is safe and moving hosts never leaves two hooks.
 
 | Field | Type | Description |
 |---|---|---|
@@ -44,7 +44,7 @@ Registers `<API_BASE_URL>/api/redeem/webhooks/phaze` at Phaze with `PHAZE_WEBHOO
 | `url` | string | The URL Phaze will call. |
 
 ```json
-{ "success": true, "data": { "id": "82", "url": "https://coinzu-backend-q6mk.onrender.com/api/redeem/webhooks/phaze" } }
+{ "success": true, "data": { "id": "82", "url": "https://api.coinzu.online/api/redeem/webhooks/phaze" } }
 ```
 
 ### Errors
