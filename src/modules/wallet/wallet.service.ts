@@ -16,8 +16,16 @@ import { SettingsService } from '../settings/settings.service';
 import { SettingKeys } from '../settings/setting.keys';
 import { AchievementsService } from '../achievements/achievements.service';
 import { Ga4External } from '../../external/ga4.external';
+import { AttributionService } from '../attribution/attribution.service';
 
 const OFFER_SOURCES: WalletSourceType[] = ['offer', 'offerwall', 'rewardtym'];
+// Offer-count milestones a traffic source can be paid for.
+const OFFER_MILESTONES = [
+  [1, 'first_offer'],
+  [5, 'offers_5'],
+  [10, 'offers_10'],
+  [25, 'offers_25'],
+] as const;
 
 export interface LedgerEntry {
   user_id: string;
@@ -46,6 +54,7 @@ export class WalletService {
     @Inject(forwardRef(() => AchievementsService))
     private readonly achievementsService: AchievementsService,
     private readonly ga4: Ga4External,
+    private readonly attributionService: AttributionService,
   ) {}
 
   /** GA4 first_offer_complete, sent once: when the user's only offer reward (any offer source) is the one just credited. */
@@ -61,8 +70,13 @@ export class WalletService {
       .andWhere('t.source_type IN (:...sources)', { sources: OFFER_SOURCES })
       .getRawOne<{ n: string }>()
       .catch(() => undefined);
-    if (Number(row?.n) !== 1) return;
-    await this.ga4.sendEvent(user_id, 'first_offer_complete', params);
+    const n = Number(row?.n ?? 0);
+    const reached = OFFER_MILESTONES.filter(([at]) => n === at);
+    if (!reached.length) return;
+    await Promise.all([
+      ...(n === 1 ? [this.ga4.sendEvent(user_id, 'first_offer_complete', params)] : []),
+      ...reached.map(([, event]) => this.attributionService.track(user_id, event)),
+    ]);
   }
 
   async createWallet(user_id: string): Promise<Wallet> {

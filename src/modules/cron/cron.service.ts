@@ -8,6 +8,7 @@ import { ChallengesService } from '../daily/challenges.service';
 import { RedeemService } from '../redeem/redeem.service';
 import { addDaysToDate, todayDate, yesterdayDate } from '../../common/utils/date.util';
 import { CronRegistryService } from './cron-registry.service';
+import { AttributionService } from '../attribution/attribution.service';
 
 /** Old click rows are only useful for a short window. */
 const CLICK_RETENTION_DAYS = 30;
@@ -23,6 +24,7 @@ export class CronService implements OnModuleInit {
     private readonly streakService: StreakService,
     private readonly challengesService: ChallengesService,
     private readonly redeemService: RedeemService,
+    private readonly attributionService: AttributionService,
   ) {}
 
   /**
@@ -41,6 +43,9 @@ export class CronService implements OnModuleInit {
     );
     this.registry.register('gift_card_catalog_sync', () =>
       this.redeemService.syncCatalog(),
+    );
+    this.registry.register('attribution_postback_retry', () =>
+      this.attributionService.retryFailed(),
     );
     this.registry.register('expired_cleanup', () => this.runCleanup());
   }

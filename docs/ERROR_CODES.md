@@ -238,6 +238,17 @@ codebase throws them.
 | `CZDOFW005` | — | This reward has already been recorded. | Reserved — currently recorded as `data.status: "duplicate"` in a `200`, never thrown. | `DuplicateRewardIcon` |
 | `CZDOFW006` | — | We could not match this reward to a user. | Reserved — currently recorded as `data.status: "user_not_found"` in a `200`, never thrown. | `AccountNotFoundIcon` |
 
+## Acquisition — `CZDATTR`
+
+| Code | Status | Message (shown to user) | Cause | Icon |
+|---|---|---|---|---|
+| `CZDATTR001` | 404 | We could not find that traffic source. | No `traffic_sources` row exists for the given id. | `ProviderNotFoundIcon` |
+| `CZDATTR002` | 409 | That source identifier is already in use. Please choose another. | A `traffic_sources` row already has this slug. | `DuplicateOptionIcon` |
+| `CZDATTR003` | 409 | That media source is already assigned to another traffic source. | A `traffic_sources` row already owns this AppsFlyer `media_source`. | `DuplicateOptionIcon` |
+| `CZDATTR004` | 400 | A postback URL is required for a server-to-server source. | `type` is `s2s` but `postback_url_template` is empty. | `NotConfiguredIcon` |
+| `CZDATTR005` | 404 | We could not find that postback. | No `attribution_events` row exists for the given id. | `ProviderNotFoundIcon` |
+| `CZDATTR006` | 409 | Only a failed postback can be retried. | The `attribution_events` row is not in status `failed`. | `RewardAlreadyClaimedIcon` |
+
 ## Common — `CZDCOMM`
 
 | Code | Status | Message (shown to user) | Cause | Icon |

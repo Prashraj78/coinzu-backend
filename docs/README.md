@@ -53,7 +53,7 @@ Everything the mobile app and website integrate against. Each row's doc link sho
 | `POST /api/auth/password/reset` | public | Consumes a password-reset link token and sets the new password. | [026](apis/user/026auth.password-reset.md) |
 | `GET /api/auth/password/reset` | public | Branded HTML page opened from the reset-password link, with the new-password form. | [027](apis/user/027auth.password-reset-page.md) |
 
-## Users & onboarding — 9 endpoints
+## Users & onboarding — 10 endpoints
 
 | Endpoint | Access | What it does | Doc |
 |---|---|---|---|
@@ -71,6 +71,7 @@ Everything the mobile app and website integrate against. Each row's doc link sho
 | `GET /api/users/me/network-check` | user token | Whether the request IP is a VPN, proxy, Tor or datacenter network; the app and web block while it is. | [031](apis/inprogress/031users.network-check.md) |
 | `POST /api/users/me/device` | user token | Registers or refreshes this device — IP/ASN/fingerprint + hardware_id/SIM/emulator fraud signals (scored & stored) plus push-token targeting. | [028](apis/user/028users.register-device.md) |
 | `PATCH /api/users/me/notification-preferences` | user token | Turns push categories on or off and sets the quiet-hours opt-in. | [032](apis/user/032users.notification-preferences.md) |
+| `POST /api/users/me/attribution` | user token | Reports where this install came from (Play referrer `cz_src`/`cz_click` or AppsFlyer conversion data). Idempotent; first source wins. | [053](apis/user/053users.attribution.md) |
 
 ## Wallet — 7 endpoints
 
@@ -447,3 +448,17 @@ Manual USDT payouts. Blocking a user from withdrawing uses the account status, n
 | `PATCH /api/admin/withdrawals/:cz_withdrawal_request_id/pay` | admin token | Marks a pending request paid with its tx hash; fires the withdrawal rewards. | [095](apis/admin/095withdrawals.pay.md) |
 | `PATCH /api/admin/withdrawals/:cz_withdrawal_request_id/reject` | admin token | Rejects a pending request with a note shown to the user and refunds the coins. | [096](apis/admin/096withdrawals.reject.md) |
 | `PATCH /api/admin/users/:cz_user_id/status` | admin token | Blocks (suspends/bans) or restores a user, effective on their next request. | [097](apis/admin/097users.status.md) |
+
+## Acquisition — 7 endpoints
+
+Paid traffic sources (RewardTym, ad networks, AppsFlyer-attributed partners): who sent each install, the funnel they produced, and the postbacks Coinzu sent them. The outbound mirror of Offerwall Partners.
+
+| Endpoint | Access | What it does | Doc |
+|---|---|---|---|
+| `GET /api/admin/acquisition/overview` | admin token | Per-source funnel (install → sign-up → KYC → first offer → redeem → streak 7), retention, quality, coins paid, payouts sent, daily trend, for an install-date range. | [100](apis/admin/100acquisition.overview.md) |
+| `GET /api/admin/acquisition/sources` | admin token | Every traffic source with today's installs, KYC passes and payout. | [101](apis/admin/101acquisition.sources.list.md) |
+| `POST /api/admin/acquisition/sources` | admin token | Onboards a source: type, per-event payouts, postback URL template. | [102](apis/admin/102acquisition.sources.create.md) |
+| `PATCH /api/admin/acquisition/sources/:id` | admin token | Updates events, payouts, URL, cap, or pauses the source. | [103](apis/admin/103acquisition.sources.update.md) |
+| `GET /api/admin/acquisition/sources/:id/links` | admin token | Tracking link, Play referrer shape, postback macros and OneLink params to hand the partner. | [104](apis/admin/104acquisition.sources.links.md) |
+| `GET /api/admin/acquisition/events` | admin token | Outbound postback log, newest first, filterable by source, event, status, user, date. | [105](apis/admin/105acquisition.events.md) |
+| `POST /api/admin/acquisition/events/:id/retry` | admin token | Re-sends one failed postback now. | [106](apis/admin/106acquisition.events.retry.md) |

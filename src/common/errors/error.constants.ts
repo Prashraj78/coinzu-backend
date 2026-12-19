@@ -211,6 +211,16 @@ export const CzOfferwallErrorCodes = {
   POSTBACK_USER_NOT_FOUND: 'CZDOFW006',
 } as const;
 
+/** Attribution module error codes (paid traffic sources + outbound postbacks) */
+export const CzAttributionErrorCodes = {
+  SOURCE_NOT_FOUND: 'CZDATTR001',
+  SLUG_ALREADY_EXISTS: 'CZDATTR002',
+  MEDIA_SOURCE_ALREADY_EXISTS: 'CZDATTR003',
+  POSTBACK_URL_REQUIRED: 'CZDATTR004',
+  EVENT_NOT_FOUND: 'CZDATTR005',
+  EVENT_NOT_RETRYABLE: 'CZDATTR006',
+} as const;
+
 /**
  * Icon shown next to an error in the client's error sheet. Value is the
  * enum name an admin uploads an image for as a `dropdown_options` row of
@@ -998,6 +1008,36 @@ export const CzErrorMap: Record<
     description: 'The mapped user_id field in the postback does not match any user.',
     icon: CzErrorIcon.ACCOUNT_NOT_FOUND,
   },
+  [CzAttributionErrorCodes.SOURCE_NOT_FOUND]: {
+    message: 'We could not find that traffic source.',
+    description: 'No traffic_sources row exists for the given id.',
+    icon: CzErrorIcon.PROVIDER_NOT_FOUND,
+  },
+  [CzAttributionErrorCodes.SLUG_ALREADY_EXISTS]: {
+    message: 'That source identifier is already in use. Please choose another.',
+    description: 'A traffic_sources row already has this slug.',
+    icon: CzErrorIcon.DUPLICATE_OPTION,
+  },
+  [CzAttributionErrorCodes.MEDIA_SOURCE_ALREADY_EXISTS]: {
+    message: 'That media source is already assigned to another traffic source.',
+    description: 'A traffic_sources row already owns this AppsFlyer media_source.',
+    icon: CzErrorIcon.DUPLICATE_OPTION,
+  },
+  [CzAttributionErrorCodes.POSTBACK_URL_REQUIRED]: {
+    message: 'A postback URL is required for a server-to-server source.',
+    description: 'type is s2s but postback_url_template is empty.',
+    icon: CzErrorIcon.NOT_CONFIGURED,
+  },
+  [CzAttributionErrorCodes.EVENT_NOT_FOUND]: {
+    message: 'We could not find that postback.',
+    description: 'No attribution_events row exists for the given id.',
+    icon: CzErrorIcon.PROVIDER_NOT_FOUND,
+  },
+  [CzAttributionErrorCodes.EVENT_NOT_RETRYABLE]: {
+    message: 'Only a failed postback can be retried.',
+    description: 'The attribution_events row is not in status failed.',
+    icon: CzErrorIcon.REWARD_ALREADY_CLAIMED,
+  },
 };
 
 /** Normal outcomes of what the user typed or did. Not logged to app_errors; everything else is. */
@@ -1043,6 +1083,8 @@ export const CzExpectedErrorCodes: ReadonlySet<string> = new Set([
   CzKycErrorCodes.NO_FACE_DETECTED,
   CzKycErrorCodes.MULTIPLE_FACES_DETECTED,
   CzCommonErrorCodes.RESOURCE_NOT_FOUND,
+  CzAttributionErrorCodes.SOURCE_NOT_FOUND,
+  CzAttributionErrorCodes.EVENT_NOT_FOUND,
 ]);
 
 const defaultError = CzErrorMap[CzCommonErrorCodes.INTERNAL_SERVER_ERROR];

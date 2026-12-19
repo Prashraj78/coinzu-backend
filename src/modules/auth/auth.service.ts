@@ -30,6 +30,8 @@ import { GoogleLoginDto } from './dto/google-login.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailLinkDto } from './dto/verify-email-link.dto';
+import { AttributionService } from '../attribution/attribution.service';
+import { resolveDevicePlatform } from '../../common/utils/device-platform.util';
 
 interface TokenPair {
   access_token: string;
@@ -56,6 +58,7 @@ export class AuthService {
     private readonly passwordResetService: PasswordResetService,
     private readonly googleAuth: GoogleAuthExternal,
     private readonly telegramAuth: TelegramAuthExternal,
+    private readonly attributionService: AttributionService,
   ) {}
 
   async register(dto: RegisterDto, req: Request) {
@@ -90,6 +93,7 @@ export class AuthService {
         name: dto.name,
         signup_platform: signupPlatform(dto.device),
       });
+      await this.attributionService.onSignup(user.cz_user_id, dto.device?.attribution, devicePlatform(dto.device, req));
     }
 
     if (dto.referral_code) {
@@ -160,6 +164,7 @@ export class AuthService {
         email_verified: profile.email_verified,
         signup_platform: signupPlatform(dto.device),
       });
+      await this.attributionService.onSignup(user.cz_user_id, dto.device?.attribution, devicePlatform(dto.device, req));
       if (dto.referral_code) {
         await this.referralsService.attachReferrer(
           user.cz_user_id,
@@ -200,6 +205,7 @@ export class AuthService {
         telegram_id: profile.telegram_id,
         signup_platform: signupPlatform(device),
       });
+      await this.attributionService.onSignup(user.cz_user_id, device?.attribution, devicePlatform(device, req));
       if (referral_code) {
         await this.referralsService.attachReferrer(user.cz_user_id, referral_code);
       }
@@ -270,6 +276,7 @@ export class AuthService {
   async verifyEmailLink(dto: VerifyEmailLinkDto) {
     const payload = await this.linkTokens.consume('verify_email', dto.token);
     const verified = await this.usersService.markEmailVerified(payload.cz_user_id);
+    await this.attributionService.track(verified.cz_user_id, 'email_verified');
     return { user: this.publicUser(verified), ...this.issueTokens(verified) };
   }
 
@@ -332,4 +339,8 @@ export class AuthService {
       email_verified: Boolean(user.email_verified_at),
     };
   }
+}
+
+function devicePlatform(device: { platform_type?: string } | undefined, req: Request): string {
+  return resolveDevicePlatform(device?.platform_type, req);
 }

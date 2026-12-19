@@ -60,6 +60,7 @@ import { AdminTicketsController } from './controllers/admin-tickets.controller';
 import { AdminTransactionsController } from './controllers/admin-transactions.controller';
 import { AdminUsersController } from './controllers/admin-users.controller';
 import { AdminWithdrawalsController } from './controllers/admin-withdrawals.controller';
+import { AdminAttributionController } from './controllers/admin-attribution.controller';
 import { AdminKycService } from './services/admin-kyc.service';
 import { AdminPushService } from './services/admin-push.service';
 import { AdminPushTemplateService } from './services/admin-push-template.service';
@@ -85,6 +86,8 @@ import { AdminTicketsService } from './services/admin-tickets.service';
 import { AdminTransactionsService } from './services/admin-transactions.service';
 import { AdminUsersService } from './services/admin-users.service';
 import { AdminWithdrawalsService } from './services/admin-withdrawals.service';
+import { AdminAttributionService } from './services/admin-attribution.service';
+import { AttributionEventRecord } from '../../database/entities/attribution-event.entity';
 
 /**
  * Every /api/admin route lives here. There is no Coinzu admin table — the
@@ -131,6 +134,7 @@ import { AdminWithdrawalsService } from './services/admin-withdrawals.service';
       UserAchievement,
       UserDevice,
       Notification,
+      AttributionEventRecord,
     ]),
     DropdownModule,
     AvatarsModule,
@@ -166,6 +170,7 @@ import { AdminWithdrawalsService } from './services/admin-withdrawals.service';
     AdminTransactionsController,
     AdminUsersController,
     AdminWithdrawalsController,
+    AdminAttributionController,
   ],
   providers: [
     AdminKycService,
@@ -184,6 +189,7 @@ import { AdminWithdrawalsService } from './services/admin-withdrawals.service';
     AdminTransactionsService,
     AdminUsersService,
     AdminWithdrawalsService,
+    AdminAttributionService,
   ],
 })
 export class AdminModule {}

@@ -15,6 +15,7 @@ import { AdminListReferralsDto } from './dto/admin-list-referrals.dto';
 import { ReferralRulesService } from './referral-rules.service';
 import type { ReferralTrigger } from '../../database/entities/referral-reward-rule.entity';
 import { AchievementsService } from '../achievements/achievements.service';
+import { AttributionService } from '../attribution/attribution.service';
 
 /** The Invite screen shows a recent list, not the full history. */
 const FRIENDS_LIMIT = 20;
@@ -48,6 +49,7 @@ export class ReferralsService {
     private readonly notificationsService: NotificationsService,
     private readonly rulesService: ReferralRulesService,
     private readonly achievementsService: AchievementsService,
+    private readonly attributionService: AttributionService,
   ) {}
 
   /**
@@ -158,6 +160,9 @@ export class ReferralsService {
         order: { invites_required: 'ASC' },
       }),
     ]);
+
+    if (qualifiedCount >= 1) await this.attributionService.track(referrer_id, 'referral_1');
+    if (qualifiedCount >= 5) await this.attributionService.track(referrer_id, 'referral_5');
 
     const reached = tiers.filter((tier) => tier.invites_required <= qualifiedCount);
     if (reached.length === 0) return;

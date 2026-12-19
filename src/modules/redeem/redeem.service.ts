@@ -37,6 +37,7 @@ import {
 } from '../../external/telegram.external';
 import { ListProductsDto } from './dto/list-products.dto';
 import { AdminListOrdersDto, AdminListProductsDto } from './dto/admin-list-products.dto';
+import { AttributionService } from '../attribution/attribution.service';
 
 /** Same card across vendors: brand without vendor noise + face value in cents. */
 export function giftCardMatchKey(
@@ -79,6 +80,7 @@ export class RedeemService {
     private readonly achievementsService: AchievementsService,
     private readonly referralRulesService: ReferralRulesService,
     private readonly mail: ResendMailExternal,
+    private readonly attributionService: AttributionService,
     private readonly telegram: TelegramExternal,
     @InjectRepository(User)
     private readonly users: Repository<User>,
@@ -561,6 +563,7 @@ export class RedeemService {
     order: GiftCardOrder,
     product: GiftCardProduct,
   ): Promise<void> {
+    await this.attributionService.track(order.user_id, 'first_redeem');
     await this.notificationsService.push(
       order.user_id,
       'Gift card ready',

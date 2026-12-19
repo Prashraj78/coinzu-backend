@@ -11,6 +11,7 @@ import { CzUserErrorCodes } from '../../common/errors/error.constants';
 import { GeoLookupExternal } from '../../external/geo-lookup.external';
 import { RegisterDeviceDto } from './dto/register-device.dto';
 import { conversionFraudFlags } from '../fraud/fraud.rules';
+import { AttributionService } from '../attribution/attribution.service';
 
 // Fraud-signal weights. Shared hardware id dominates — it is the strongest
 // "same physical device, different account" signal. Score+store only; nothing
@@ -33,6 +34,7 @@ export class UserDevicesService {
     @InjectRepository(User)
     private readonly users: Repository<User>,
     private readonly geoLookup: GeoLookupExternal,
+    private readonly attributionService: AttributionService,
   ) {}
 
   /** Fraud fields never leave this service — the ack only confirms what was registered. */
@@ -131,6 +133,9 @@ export class UserDevicesService {
     const country = resolveCountryFromRequestHeaders(req) ?? geo?.country_code ?? localGeo?.country_code ?? null;
     if (country) {
       await this.users.update({ cz_user_id, country: IsNull() }, { country });
+    }
+    if (dto.attribution) {
+      await this.attributionService.report(cz_user_id, dto.attribution, platform_type).catch(() => undefined);
     }
     return saved;
   }

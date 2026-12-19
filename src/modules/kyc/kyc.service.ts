@@ -17,6 +17,7 @@ import { SettingKeys } from '../settings/setting.keys';
 import { UsersService } from '../users/users.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ReferralRulesService } from '../referrals/referral-rules.service';
+import { AttributionService } from '../attribution/attribution.service';
 import {
   RekognitionFaceExternal,
   FaceCheckResult,
@@ -63,6 +64,7 @@ export class KycService {
     private readonly usersService: UsersService,
     private readonly notificationsService: NotificationsService,
     private readonly referralRulesService: ReferralRulesService,
+    private readonly attributionService: AttributionService,
   ) {}
 
   /** Admin surface only. The app reads `kyc_status` off `GET /api/users/me`. */
@@ -163,6 +165,7 @@ export class KycService {
     // this user out of every future duplicate check. The backfill re-indexes
     // any verified row still marked face_indexed = false.
     if (status === 'verified') {
+      await this.attributionService.track(user_id, 'kyc_verified');
       const indexed = await this.face.indexFace(image.buffer, user_id);
       if (indexed) {
         await this.verifications.update(

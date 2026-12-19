@@ -10,6 +10,7 @@ import { WalletService } from '../wallet/wallet.service';
 import { AchievementsService } from '../achievements/achievements.service';
 import { ReferralRulesService } from '../referrals/referral-rules.service';
 import { ChallengesService } from './challenges.service';
+import { AttributionService } from '../attribution/attribution.service';
 
 /** The board is a fixed 30-day cycle; day 31 wraps back to day 1. */
 export const CYCLE_DAYS = 30;
@@ -27,6 +28,7 @@ export class StreakService {
     private readonly achievementsService: AchievementsService,
     private readonly challengesService: ChallengesService,
     private readonly referralRulesService: ReferralRulesService,
+    private readonly attributionService: AttributionService,
   ) {}
 
   /**
@@ -128,6 +130,8 @@ export class StreakService {
       this.achievementsService.trackProgress(user_id, 'daily_checkin'),
       this.referralRulesService.award(user_id, 'daily_checkins', total_checkins),
       this.referralRulesService.award(user_id, 'streak_reached', day_number),
+      ...(day_number >= 7 ? [this.attributionService.track(user_id, 'streak_7')] : []),
+      ...(day_number >= 30 ? [this.attributionService.track(user_id, 'streak_30')] : []),
     ]);
 
     return {

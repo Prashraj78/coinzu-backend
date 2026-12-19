@@ -30,6 +30,7 @@ import { AchievementsService } from '../achievements/achievements.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { COINZU_ADMIN_URL, TelegramExternal } from '../../external/telegram.external';
 import { Env } from '../../common/config/env';
+import { AttributionService } from '../attribution/attribution.service';
 
 const ONE_PENDING_INDEX = 'IDX_withdrawal_requests_one_pending';
 // Admin panel link in the Telegram alert.
@@ -101,6 +102,7 @@ export class WithdrawalService {
     private readonly dataSource: DataSource,
     private readonly walletService: WalletService,
     private readonly settingsService: SettingsService,
+    private readonly attributionService: AttributionService,
     @Inject(forwardRef(() => ReferralRulesService))
     private readonly referralRulesService: ReferralRulesService,
     @Inject(forwardRef(() => AchievementsService))
@@ -372,7 +374,13 @@ export class WithdrawalService {
         ? `We sent $${amount} USDT on ${row.network} to your wallet. Check the transaction in your withdrawal history.`
         : `Your withdrawal of $${amount} has been paid.`,
     );
-    await this.awardPaid(row.user_id);
+    const paidCount = await this.withdrawals.count({ where: { user_id: row.user_id, status: 'paid' } });
+    await Promise.all([
+      this.awardPaid(row.user_id),
+      this.attributionService.track(row.user_id, 'first_redeem'),
+      ...(paidCount >= 1 ? [this.attributionService.track(row.user_id, 'first_withdrawal')] : []),
+      ...(paidCount >= 2 ? [this.attributionService.track(row.user_id, 'second_withdrawal')] : []),
+    ]);
   }
 
   /** Admin rejects a pending request: status flip and coin refund commit together. */

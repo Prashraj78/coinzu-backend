@@ -190,6 +190,12 @@ export const Env = {
     measurementId: str('GA4_MEASUREMENT_ID', ''),
     apiSecret: str('GA4_API_SECRET', ''),
   },
+  // AppsFlyer S2S in-app events. Empty dev key = MMP sends are logged as skipped.
+  appsflyer: {
+    devKey: str('APPSFLYER_DEV_KEY', ''),
+    androidAppId: str('APPSFLYER_ANDROID_APP_ID', 'com.coinzu.app'),
+    iosAppId: str('APPSFLYER_IOS_APP_ID', ''),
+  },
   giftCard: {
     // The active vendor is chosen at runtime from app_settings; these envs hold
     // each vendor's credentials. A new vendor = a new block here + a provider class.
@@ -255,6 +261,8 @@ export const Env = {
       'PLAY_STORE_URL',
       'https://play.google.com/store/apps/details?id=com.coinzu.app',
     ),
+    // Public landing that forwards a partner click to the store with the click id in the Play referrer.
+    install: str('INSTALL_LANDING_URL', 'https://coinzu.online/get'),
   },
   corsOrigins: str('CORS_ORIGINS'),
   throttle: {

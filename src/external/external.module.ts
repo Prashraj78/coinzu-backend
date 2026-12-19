@@ -12,6 +12,7 @@ import { FirebasePushExternal } from './firebase-push.external';
 import { RewardtymExternal } from './rewardtym.external';
 import { TelegramExternal } from './telegram.external';
 import { Ga4External } from './ga4.external';
+import { AttributionPostbackExternal } from './attribution-postback.external';
 import { ReloadlyProvider } from './gift-cards/reloadly.provider';
 import { PhazeProvider } from './gift-cards/phaze.provider';
 import { GiftCardProviderRegistry } from './gift-cards/gift-card-provider.registry';
@@ -35,6 +36,7 @@ const EXTERNALS = [
   RewardtymExternal,
   TelegramExternal,
   Ga4External,
+  AttributionPostbackExternal,
 ];
 
 // Every gift-card vendor implementation. Add a class here to make it selectable.

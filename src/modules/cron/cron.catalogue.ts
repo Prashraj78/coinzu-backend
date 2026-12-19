@@ -43,6 +43,17 @@ export const CRON_JOBS: CronJobDefinition[] = [
     critical: false,
   },
   {
+    key: 'attribution_postback_retry',
+    label: 'Acquisition postback retry',
+    group: 'delivery',
+    description:
+      'Re-sends failed postbacks to paid traffic sources (RewardTym, ad networks, AppsFlyer) with backoff, up to 5 attempts each.',
+    default_cron: CronExpression.EVERY_10_MINUTES,
+    consequence:
+      'A partner whose endpoint was briefly down never learns about the conversions it drove, so its publishers are not paid and the source looks worse than it is.',
+    critical: false,
+  },
+  {
     key: 'gift_card_order_poll',
     label: 'Gift card order poll',
     group: 'delivery',

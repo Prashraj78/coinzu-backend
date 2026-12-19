@@ -747,3 +747,65 @@ The board is a fixed 30-day cycle with no enum fields of its own — a day is nu
 | `is_milestone` | `true`, `false` | Drawn with the gold border. Default `true` on days 7, 14, 21, 28 and 30. |
 
 `source_type` on the resulting wallet rows is `streak` for both the coin and the gem credit.
+
+## Acquisition
+
+Paid traffic sources (`traffic_sources`), one attribution per user (`user_attributions`) and one row per user per lifecycle event (`attribution_events`).
+
+### `type` — how a traffic source delivers installs and gets paid
+
+| Value | Meaning |
+|---|---|
+| `s2s` | The partner's click id rides the Play install referrer (`cz_src=<slug>&cz_click=<id>`); Coinzu calls the partner's `postback_url_template` itself. RewardTym and any network without an MMP. |
+| `mmp` | AppsFlyer attributes the install (`media_source`); Coinzu sends in-app events to AppsFlyer's S2S API and AppsFlyer forwards the postback to the partner. |
+
+### `postback_method` — verb used on `postback_url_template`
+
+| Value | Meaning |
+|---|---|
+| `get` | Macros filled into the URL only. |
+| `post` | Macros filled into the URL and also sent as a JSON body. |
+
+### `event` — lifecycle events a source can be paid for (funnel order)
+
+| Value | Recorded when |
+|---|---|
+| `install` | The user's attribution row is created (first report from the app, or account creation). |
+| `signup` | The account is created. |
+| `email_verified` | The confirm-email link is used. |
+| `kyc_verified` | The selfie check passes. |
+| `first_offer` | The user's first offer reward is credited (any offer source). |
+| `offers_5` / `offers_10` / `offers_25` | The user's 5th / 10th / 25th distinct offer reward is credited. |
+| `first_redeem` | The first gift card is fulfilled or the first USDT withdrawal is marked paid (first cash-out of any kind). |
+| `first_withdrawal` / `second_withdrawal` | The user's 1st / 2nd USDT withdrawal is marked paid. |
+| `referral_1` / `referral_5` | The user's 1st / 5th invited friend qualifies (recorded on the inviter). |
+| `streak_7` / `streak_30` | A daily streak claim reaches day 7 / day 30 or later. |
+
+Each is recorded once per user (`UNIQUE (cz_user_id, event)`).
+
+### `status` — outcome of an `attribution_events` row
+
+| Value | Meaning |
+|---|---|
+| `pending` | Just recorded, send in progress. |
+| `sent` | The destination answered 2xx. |
+| `failed` | Network error or non-2xx; retried by `attribution_postback_retry` up to 5 attempts. |
+| `skipped` | Tracked for the funnel only — organic user, event not enabled on the source, source inactive, attribution flagged, user not active, daily cap reached, no URL, or AppsFlyer not configured. `response_body` carries the reason. |
+
+### `destination` — where the postback goes
+
+| Value | Meaning |
+|---|---|
+| `partner_url` | The source's `postback_url_template`. |
+| `appsflyer` | AppsFlyer S2S in-app event (`mmp` source with an `appsflyer_id` on the attribution). |
+| `none` | Nothing to call (organic, or no URL). |
+
+### `flags[]` — on `user_attributions`
+
+| Value | Meaning |
+|---|---|
+| `CLICK_ID_REUSED` | Another user on the same source already claimed this `click_id`. |
+| `SOURCE_INACTIVE` | The matched source was inactive at install time. |
+| `SOURCE_UNKNOWN` | The app named a `source_slug` / `media_source` no source owns. |
+
+A flagged attribution is counted in the funnel but never triggers a paid postback (an admin retry overrides this).

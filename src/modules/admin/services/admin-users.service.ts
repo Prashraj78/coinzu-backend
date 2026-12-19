@@ -10,6 +10,7 @@ import { KycService } from '../../kyc/kyc.service';
 import { ReferralsService } from '../../referrals/referrals.service';
 import { RedeemService } from '../../redeem/redeem.service';
 import { AdminAchievementsService } from './admin-achievements.service';
+import { AttributionService } from '../../attribution/attribution.service';
 
 /** How many rows each activity list carries. The panel links out for the full history. */
 const RECENT_LIMIT = 20;
@@ -27,6 +28,7 @@ export class AdminUsersService {
     private readonly redeemService: RedeemService,
     private readonly adminAchievementsService: AdminAchievementsService,
     private readonly dataSource: DataSource,
+    private readonly attributionService: AttributionService,
   ) {}
 
   async getAdminDetail(cz_user_id: string) {
@@ -45,6 +47,7 @@ export class AdminUsersService {
       referred_by,
       achievements,
       recent_errors,
+      acquisition,
     ] = await Promise.all([
       this.walletService.getBalance(cz_user_id),
       this.kycService.getStatus(cz_user_id),
@@ -62,6 +65,7 @@ export class AdminUsersService {
          FROM app_errors WHERE cz_user_id = $1 ORDER BY created_at DESC LIMIT ${RECENT_LIMIT}`,
         [cz_user_id],
       ) as Promise<AppErrorRow[]>,
+      this.attributionService.forUser(cz_user_id),
     ]);
 
     return {
@@ -87,6 +91,7 @@ export class AdminUsersService {
       recent_redeem_orders,
       achievements,
       recent_errors: recent_errors.map(withMessage),
+      acquisition,
     };
   }
 

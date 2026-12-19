@@ -1,4 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { ReportAttributionDto } from '../../attribution/dto/report-attribution.dto';
 import {
   IsBoolean,
   IsIn,
@@ -6,6 +8,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  ValidateNested,
 } from 'class-validator';
 
 export class RegisterDeviceDto {
@@ -99,4 +102,13 @@ export class RegisterDeviceDto {
   @IsOptional()
   @IsObject()
   device_info?: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    type: ReportAttributionDto,
+    description: 'Where this install came from (Play referrer cz_src/cz_click or AppsFlyer conversion data). Send once known.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ReportAttributionDto)
+  attribution?: ReportAttributionDto;
 }

@@ -33,6 +33,7 @@ import { DropdownModule } from './modules/dropdown/dropdown.module';
 import { AvatarsModule } from './modules/avatars/avatars.module';
 import { OfferwallModule } from './modules/offerwall/offerwall.module';
 import { CoinzuOffersModule } from './modules/coinzu-offers/coinzu-offers.module';
+import { AttributionModule } from './modules/attribution/attribution.module';
 
 @Module({
   imports: [
@@ -67,6 +68,7 @@ import { CoinzuOffersModule } from './modules/coinzu-offers/coinzu-offers.module
     AvatarsModule,
     OfferwallModule,
     CoinzuOffersModule,
+    AttributionModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: HttpExceptionFilter },

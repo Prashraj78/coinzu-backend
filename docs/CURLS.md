@@ -17,7 +17,7 @@ export ADMIN_TOKEN=<rewardtym_admin_access_token>
 - List endpoints take `page` (1-based, default `1`) and `limit` (default `20`, capped at `100`) and return `{ data, total }`.
 - Unknown body fields are rejected, so send exactly the documented fields.
 
-# Part 1 — App API (73 endpoints)
+# Part 1 — App API (74 endpoints)
 
 What the mobile app and website call. No admin token reaches these.
 
@@ -314,6 +314,17 @@ curl -X PATCH $BASE/users/me/notification-preferences \
   -H 'Content-Type: application/json' \
   -H 'Authorization: Bearer $TOKEN' \
   -d '{ "quiet_hours": false }'
+```
+
+### POST /api/users/me/attribution
+
+Reports where this install came from (Play referrer `cz_src`/`cz_click` or AppsFlyer conversion data). Idempotent. — [`apis/user/053users.attribution.md`](apis/user/053users.attribution.md)
+
+```bash
+curl -X POST $BASE/users/me/attribution \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer $TOKEN' \
+  -d '{ "source_slug": "rewardtym", "click_id": "abc123" }'
 ```
 
 ## Avatars
@@ -897,7 +908,7 @@ curl $BASE/offerwall \
 
 The partner reward callback (`GET`/`POST /api/offerwall/postback/:slug/:token`) is public and unauthenticated, but its curl examples live in the Admin API section below since the URL itself is admin-managed — see [011](apis/admin/011offerwall.postback-get.md)/[012](apis/admin/012offerwall.postback-post.md).
 
-# Part 2 — Admin API (42 endpoints)
+# Part 2 — Admin API (49 endpoints)
 
 Numbers `001`–`053` are retired — every admin feature except Dropdown was
 removed to start the panel clean. New admin curls are added back one at a
@@ -2060,4 +2071,75 @@ curl -X PATCH $BASE/admin/users/<cz_user_id>/status \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{ "status": "suspended" }'
+```
+
+## Acquisition (admin)
+
+Paid traffic sources and the postbacks Coinzu sends them.
+
+### GET /api/admin/acquisition/overview
+
+Per-source funnel, quality and payouts for an install-date range. — [`apis/admin/100acquisition.overview.md`](apis/admin/100acquisition.overview.md)
+
+```bash
+curl "$BASE/admin/acquisition/overview?date_from=2026-11-20&date_end=2026-12-19" \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+### GET /api/admin/acquisition/sources
+
+Every traffic source with today's numbers. — [`apis/admin/101acquisition.sources.list.md`](apis/admin/101acquisition.sources.list.md)
+
+```bash
+curl $BASE/admin/acquisition/sources \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+### POST /api/admin/acquisition/sources
+
+Onboards a traffic source. — [`apis/admin/102acquisition.sources.create.md`](apis/admin/102acquisition.sources.create.md)
+
+```bash
+curl -X POST $BASE/admin/acquisition/sources \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{ "name": "RewardTym", "slug": "rewardtym", "type": "s2s", "postback_url_template": "https://api.rewardtym.online/webhooks/postback/coinzu/TOKEN?click_id={click_id}&goal={event}&payout={payout}&status=approved", "events": { "kyc_verified": { "enabled": true, "payout_usd": 0.8 } } }'
+```
+
+### PATCH /api/admin/acquisition/sources/:id
+
+Updates a traffic source. — [`apis/admin/103acquisition.sources.update.md`](apis/admin/103acquisition.sources.update.md)
+
+```bash
+curl -X PATCH $BASE/admin/acquisition/sources/<id> \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{ "is_active": false }'
+```
+
+### GET /api/admin/acquisition/sources/:id/links
+
+Tracking link, referrer shape and postback macros for the partner. — [`apis/admin/104acquisition.sources.links.md`](apis/admin/104acquisition.sources.links.md)
+
+```bash
+curl $BASE/admin/acquisition/sources/<id>/links \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+### GET /api/admin/acquisition/events
+
+Outbound postback log. — [`apis/admin/105acquisition.events.md`](apis/admin/105acquisition.events.md)
+
+```bash
+curl "$BASE/admin/acquisition/events?status=failed&page=1&limit=20" \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+### POST /api/admin/acquisition/events/:id/retry
+
+Re-sends one failed postback. — [`apis/admin/106acquisition.events.retry.md`](apis/admin/106acquisition.events.retry.md)
+
+```bash
+curl -X POST $BASE/admin/acquisition/events/<id>/retry \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
 ```
