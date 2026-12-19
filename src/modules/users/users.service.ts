@@ -270,17 +270,24 @@ export class UsersService {
    * Both columns are select:false so they never leak on GET /users/me — this
    * reads them explicitly for the admin detail page only.
    */
-  async getFraudSummary(
-    cz_user_id: string,
-  ): Promise<{ fraud_score: number; fraud_flags: string[] }> {
+  async getFraudSummary(cz_user_id: string): Promise<{
+    fraud_score: number;
+    fraud_flags: string[];
+    ip_history: string[];
+    ip_events: { ip: string; ts: string }[];
+    distinct_ip_count: number;
+  }> {
     const row = await this.users
       .createQueryBuilder('u')
-      .select(['u.fraud_score', 'u.fraud_flags'])
+      .select(['u.fraud_score', 'u.fraud_flags', 'u.ip_history', 'u.ip_events', 'u.distinct_ip_count'])
       .where('u.cz_user_id = :cz_user_id', { cz_user_id })
       .getOne();
     return {
       fraud_score: row?.fraud_score ?? 0,
       fraud_flags: row?.fraud_flags ?? [],
+      ip_history: row?.ip_history ?? [],
+      ip_events: row?.ip_events ?? [],
+      distinct_ip_count: row?.distinct_ip_count ?? 0,
     };
   }
 

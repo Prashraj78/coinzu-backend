@@ -69,7 +69,7 @@ export class AdminUsersService {
     ]);
 
     return {
-      user: { ...user, fraud_score: fraud.fraud_score, fraud_flags: fraud.fraud_flags },
+      user: { ...user, ...fraud },
       wallet: {
         coin_balance: wallet.coin_balance,
         gem_balance: wallet.gem_balance,

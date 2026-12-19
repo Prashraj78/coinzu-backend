@@ -40,3 +40,37 @@ export const conversionRules: ConversionRule[] = [
 
 /** Flags set by these rules; device recomputes keep them instead of wiping them. */
 export const conversionFraudFlags = new Set(conversionRules.map((r) => r.flag));
+
+/** Set on users.fraud_flags when ipChurnBreach fires. Terminal: the user scores 100. */
+export const IP_CHURN_FLAG = 'IP_CHURN';
+
+/** More distinct IPs than this inside the window is a rotating proxy, not a phone on cell data. Same limits as RewardTym. */
+export const IP_WINDOW = { max24h: 5, max7d: 7 } as const;
+
+export interface IpEvent {
+  ip: string;
+  ts: string;
+}
+
+function distinctIpsWithin(events: IpEvent[], hours: number, now: number): number {
+  const cutoff = now - hours * 3_600_000;
+  const seen = new Set<string>();
+  for (const e of events) {
+    const t = e?.ts ? Date.parse(e.ts) : NaN;
+    if (!Number.isNaN(t) && t >= cutoff && e.ip) seen.add(e.ip);
+  }
+  return seen.size;
+}
+
+/** The breached window, or null when the user is within limits. Missing events never fire. */
+export function ipChurnBreach(
+  events: IpEvent[] | null | undefined,
+  now: number = Date.now(),
+): { window: '24h' | '7d'; count: number; limit: number } | null {
+  if (!Array.isArray(events) || events.length === 0) return null;
+  const in24 = distinctIpsWithin(events, 24, now);
+  if (in24 > IP_WINDOW.max24h) return { window: '24h', count: in24, limit: IP_WINDOW.max24h };
+  const in7 = distinctIpsWithin(events, 24 * 7, now);
+  if (in7 > IP_WINDOW.max7d) return { window: '7d', count: in7, limit: IP_WINDOW.max7d };
+  return null;
+}

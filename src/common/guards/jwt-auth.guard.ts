@@ -15,6 +15,7 @@ import * as jwt from 'jsonwebtoken';
 import { Env } from '../config/env';
 import { CzAuthErrorCodes } from '../errors/error.constants';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
+import { extractRequestIp } from '../utils/device-platform.util';
 import type {
   AuthenticatedRequest,
   CoinzuUserClaims,
@@ -38,6 +39,34 @@ const ACTIVE_WRITE_MS = 5 * 60_000;
 const ACTIVE_FLUSH_MS = 30_000;
 
 /**
+ * Stamps last_active_at and, when the IP is one this user has not been seen from, prepends it to
+ * ip_history (last 10) and ip_events (first sighting, last 50) and bumps distinct_ip_count.
+ * One statement for every pair; every SET reads the row as it was before the update.
+ */
+export async function recordUserActivity(
+  db: { query(sql: string, params?: unknown[]): Promise<unknown> },
+  pairs: { cz_user_id: string; ip: string | null }[],
+): Promise<void> {
+  if (!pairs.length) return;
+  await db.query(
+    `UPDATE users u SET
+       last_active_at = now(),
+       ip_history = CASE
+         WHEN p.ip IS NULL OR u.ip_history ? p.ip THEN u.ip_history
+         WHEN jsonb_array_length(u.ip_history) < 10 THEN jsonb_build_array(p.ip) || u.ip_history
+         ELSE (SELECT jsonb_agg(x ORDER BY i) FROM jsonb_array_elements(jsonb_build_array(p.ip) || u.ip_history) WITH ORDINALITY t(x, i) WHERE i <= 10) END,
+       ip_events = CASE
+         WHEN p.ip IS NULL OR u.ip_events @> jsonb_build_array(jsonb_build_object('ip', p.ip)) THEN u.ip_events
+         WHEN jsonb_array_length(u.ip_events) < 50 THEN jsonb_build_array(jsonb_build_object('ip', p.ip, 'ts', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))) || u.ip_events
+         ELSE (SELECT jsonb_agg(x ORDER BY i) FROM jsonb_array_elements(jsonb_build_array(jsonb_build_object('ip', p.ip, 'ts', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))) || u.ip_events) WITH ORDINALITY t(x, i) WHERE i <= 50) END,
+       distinct_ip_count = CASE WHEN p.ip IS NULL OR u.ip_history ? p.ip THEN u.distinct_ip_count ELSE u.distinct_ip_count + 1 END
+     FROM unnest($1::uuid[], $2::text[]) AS p(id, ip)
+     WHERE u.cz_user_id = p.id`,
+    [pairs.map((p) => p.cz_user_id), pairs.map((p) => p.ip)],
+  );
+}
+
+/**
  * Verifies the bearer token and refuses blocked users. Identity comes from the
  * claims, so a request never costs a database read.
  */
@@ -47,7 +76,7 @@ export class JwtAuthGuard implements CanActivate, OnModuleInit, OnModuleDestroy 
   private refreshTimer?: NodeJS.Timeout;
   private activeTimer?: NodeJS.Timeout;
   private readonly activeWrittenAt = new Map<string, number>();
-  private pendingActive = new Set<string>();
+  private pendingActive = new Map<string, string | null>();
 
   constructor(
     private readonly reflector: Reflector,
@@ -103,29 +132,26 @@ export class JwtAuthGuard implements CanActivate, OnModuleInit, OnModuleDestroy 
         cz_error_code: CzAuthErrorCodes.ACCOUNT_BLOCKED,
       });
     }
-    if (req.user.role === 'user') this.touchActive(req.user.cz_user_id);
+    if (req.user.role === 'user') this.touchActive(req.user.cz_user_id, req);
     return true;
   }
 
-  /** A Map lookup per request; the DB write happens later, batched. */
-  private touchActive(cz_user_id: string): void {
+  /** A Map lookup per request; the IP is read only when a write is due, and the DB write happens later, batched. */
+  private touchActive(cz_user_id: string, req: Request): void {
     const now = Date.now();
     if (now - (this.activeWrittenAt.get(cz_user_id) ?? 0) < ACTIVE_WRITE_MS) return;
     this.activeWrittenAt.set(cz_user_id, now);
-    this.pendingActive.add(cz_user_id);
+    this.pendingActive.set(cz_user_id, extractRequestIp(req));
   }
 
   private async flushActive(): Promise<void> {
     const cutoff = Date.now() - ACTIVE_WRITE_MS;
     for (const [id, at] of this.activeWrittenAt) if (at < cutoff) this.activeWrittenAt.delete(id);
     if (!this.pendingActive.size) return;
-    const ids = [...this.pendingActive];
-    this.pendingActive = new Set();
+    const pairs = [...this.pendingActive].map(([cz_user_id, ip]) => ({ cz_user_id, ip }));
+    this.pendingActive = new Map();
     try {
-      await this.dataSource.query(
-        `UPDATE users SET last_active_at = now() WHERE cz_user_id = ANY($1::uuid[])`,
-        [ids],
-      );
+      await recordUserActivity(this.dataSource, pairs);
     } catch (err) {
       this.logger.warn(`last_active_at flush failed: ${String(err)}`);
     }

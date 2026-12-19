@@ -156,6 +156,17 @@ export class User {
   @Column({ type: 'jsonb', default: () => "'[]'::jsonb", select: false })
   fraud_flags: string[];
 
+  // Distinct IPs this account was seen from, newest first, last 10. Admin only, like the fraud fields.
+  @Column({ type: 'jsonb', default: () => "'[]'::jsonb", select: false })
+  ip_history: string[];
+
+  // When each distinct IP was first seen (ISO string), newest first, last 50. The IP-churn rule reads this.
+  @Column({ type: 'jsonb', default: () => "'[]'::jsonb", select: false })
+  ip_events: { ip: string; ts: string }[];
+
+  @Column({ type: 'int', default: 0, select: false })
+  distinct_ip_count: number;
+
   @Column({ type: 'timestamptz', nullable: true })
   last_login_at: Date | null;
 

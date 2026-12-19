@@ -160,7 +160,7 @@ Not a fixed enum — a client-supplied JSON object stored as-is in `user_devices
 
 ### `risk_flags` — device / user fraud flags
 
-The fraud signals that fired, stored on both `user_devices.risk_flags` and the user aggregate `users.fraud_flags` (jsonb array). Server-computed, never returned in any response. Device flags are scored and stored only; `CONVERSION_COUNTRY_MISMATCH` comes from the offer-completion fraud rules (`src/modules/fraud/fraud.rules.ts`) and blocks the account.
+The fraud signals that fired, stored on both `user_devices.risk_flags` and the user aggregate `users.fraud_flags` (jsonb array). Server-computed, never returned in any response. Device flags are scored and stored only; `IP_CHURN` is computed from the user's IP history; `CONVERSION_COUNTRY_MISMATCH` comes from the offer-completion fraud rules (`src/modules/fraud/fraud.rules.ts`) and blocks the account.
 
 | Value | Meaning |
 |---|---|
@@ -169,6 +169,7 @@ The fraud signals that fired, stored on both `user_devices.risk_flags` and the u
 | `ROOTED` | The device appears rooted / jailbroken. |
 | `SIM_IP_COUNTRY_MISMATCH` | The SIM country and the IP-geolocation country differ. |
 | `VPN` | The IP resolves to a hosting / datacenter provider (VPN / proxy). |
+| `IP_CHURN` | User-level. More than 5 distinct IPs first seen inside 24 hours, or more than 7 inside 7 days (`users.ip_events`). A rotating proxy, not a phone on cell data. Sets `fraud_score` to 100. Recomputed on every device register, so it clears once the window is quiet. |
 | `CONVERSION_COUNTRY_MISMATCH` | An offer was completed from a country other than the account's sign-up country (first device). Set by the fraud rules on a RewardTym completion, which suspends the account and skips the credit. Kept when device flags are recomputed. |
 
 `hardware_id` is the reinstall-surviving device id — SSAID on Android, IDFV on iOS, null on web. `sim_country_code` is ISO 3166-1 alpha-2, like `country_code`.

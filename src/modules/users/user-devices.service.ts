@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as crypto from 'crypto';
 import type { Request } from 'express';
@@ -10,7 +10,8 @@ import { Env } from '../../common/config/env';
 import { CzUserErrorCodes } from '../../common/errors/error.constants';
 import { GeoLookupExternal } from '../../external/geo-lookup.external';
 import { RegisterDeviceDto } from './dto/register-device.dto';
-import { conversionFraudFlags } from '../fraud/fraud.rules';
+import { conversionFraudFlags, IP_CHURN_FLAG, ipChurnBreach } from '../fraud/fraud.rules';
+import { recordUserActivity } from '../../common/guards/jwt-auth.guard';
 import { AttributionService } from '../attribution/attribution.service';
 
 // Fraud-signal weights. Shared hardware id dominates — it is the strongest
@@ -28,6 +29,8 @@ type RiskFlag = keyof typeof RISK_WEIGHTS;
 
 @Injectable()
 export class UserDevicesService {
+  private readonly logger = new Logger(UserDevicesService.name);
+
   constructor(
     @InjectRepository(UserDevice)
     private readonly userDevices: Repository<UserDevice>,
@@ -125,7 +128,11 @@ export class UserDevicesService {
     saved.risk_flags = risk_flags;
     await this.userDevices.save(saved);
 
-    await this.recomputeUserFraud(cz_user_id);
+    // Nothing in the response depends on the user aggregate, so it runs after the reply.
+    // IP history first: the churn rule in the recompute reads it.
+    void recordUserActivity(this.users.manager, [{ cz_user_id, ip }])
+      .then(() => this.recomputeUserFraud(cz_user_id))
+      .catch((err: unknown) => this.logger.warn(`fraud recompute failed for ${cz_user_id}: ${String(err)}`));
 
     // Web accounts skip the app's setup step that sets country, so fill it from this sign-in when still empty.
     // Local dev: a loopback caller has no country, so use this machine's own public IP (never in production).
@@ -172,19 +179,23 @@ export class UserDevicesService {
     return { risk_score: Math.min(risk_score, 100), risk_flags: flags };
   }
 
-  /** User aggregate = worst device: MAX score, union of flags. Store only. */
+  /** User aggregate = worst device: MAX score, union of flags. IP churn is terminal (100). Store only. */
   private async recomputeUserFraud(cz_user_id: string): Promise<void> {
     const [devices, user] = await Promise.all([
       this.userDevices.find({
         where: { cz_user_id },
         select: { risk_score: true, risk_flags: true },
       }),
-      this.users.findOne({ where: { cz_user_id }, select: { fraud_flags: true } }),
+      this.users.findOne({ where: { cz_user_id }, select: { fraud_flags: true, ip_events: true } }),
     ]);
-    const fraud_score = devices.reduce((max, d) => Math.max(max, d.risk_score ?? 0), 0);
+    const churn = ipChurnBreach(user?.ip_events);
+    const deviceMax = devices.reduce((max, d) => Math.max(max, d.risk_score ?? 0), 0);
+    const fraud_score = churn ? 100 : deviceMax;
     // Flags from offer-completion rules aren't device flags, so keep them.
     const kept = (user?.fraud_flags ?? []).filter((f) => conversionFraudFlags.has(f));
-    const fraud_flags = [...new Set([...devices.flatMap((d) => d.risk_flags ?? []), ...kept])];
+    const fraud_flags = [
+      ...new Set([...devices.flatMap((d) => d.risk_flags ?? []), ...kept, ...(churn ? [IP_CHURN_FLAG] : [])]),
+    ];
     await this.users.update({ cz_user_id }, { fraud_score, fraud_flags });
   }
 

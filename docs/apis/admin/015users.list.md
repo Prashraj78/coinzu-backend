@@ -62,7 +62,7 @@ None.
 | `data[].joined_at` | string (date-time) | When the account was created. |
 | `data[].coin_balance` | number | Current coin balance. |
 | `data[].gem_balance` | number | Current gem balance. |
-| `data[].fraud_score` | integer | User-level fraud aggregate, 0–100 — the MAX of this user's device `risk_score` values. `0` when no risk signals. |
+| `data[].fraud_score` | integer | User-level fraud aggregate, 0–100 — the MAX of this user's device `risk_score` values, or `100` when `IP_CHURN` fired. `0` when no risk signals. |
 | `data[].fraud_flags` | string[] | Union of every device `risk_flags` for this user. See the `Enum values` section. Empty array when none. |
 | `total` | integer | Total user rows matching `search` (or all users, if omitted), all pages. |
 
@@ -128,7 +128,7 @@ None.
 | `data[].role` | `user`, `admin` | Always `user` on this endpoint — see the field description above. |
 | `data[].status` | `active`, `suspended`, `banned`, `deleted` | Account state. |
 | `status` (query) | `active`, `suspended`, `banned`, `deleted`, `blocked` | `blocked` is filter-only and matches `suspended` + `banned`. |
-| `data[].fraud_flags[]` | `SHARED_HARDWARE_ID`, `EMULATOR`, `ROOTED`, `SIM_IP_COUNTRY_MISMATCH`, `VPN`, `CONVERSION_COUNTRY_MISMATCH` | See `../../ENUMS.md` for the score weight of each. |
+| `data[].fraud_flags[]` | `SHARED_HARDWARE_ID`, `EMULATOR`, `ROOTED`, `SIM_IP_COUNTRY_MISMATCH`, `VPN`, `IP_CHURN`, `CONVERSION_COUNTRY_MISMATCH` | See `../../ENUMS.md` for the score weight of each. |
 
 ## Example
 

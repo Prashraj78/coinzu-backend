@@ -62,8 +62,11 @@ None.
 | `user.last_active_at` | string (date-time) \| null | Last signed-in request, written at most every 5 minutes. |
 | `user.created_at` | string (date-time) | When the account was created. |
 | `user.updated_at` | string (date-time) | Last profile update. |
-| `user.fraud_score` | integer | User-level fraud aggregate, 0–100 — the MAX of this user's device `risk_score` values. |
-| `user.fraud_flags` | string[] | Union of every device `risk_flags` for this user. See the `Enum values` section. Empty array when none. |
+| `user.fraud_score` | integer | User-level fraud aggregate, 0–100 — the MAX of this user's device `risk_score` values, or `100` when `IP_CHURN` fired. |
+| `user.fraud_flags` | string[] | Union of every device `risk_flags` for this user plus the user-level flags (`IP_CHURN`, `CONVERSION_COUNTRY_MISMATCH`). See the `Enum values` section. Empty array when none. |
+| `user.ip_history` | string[] | Distinct IPs this account was seen from, newest first, last 10. |
+| `user.ip_events` | object[] | `{ ip, ts }` — when each distinct IP was first seen (ISO 8601 UTC), newest first, last 50. The IP-churn rule counts distinct IPs inside 24h / 7d from this. |
+| `user.distinct_ip_count` | integer | Lifetime count of distinct IPs seen. |
 | `wallet.coin_balance` | number | Current coin balance. |
 | `wallet.gem_balance` | number | Current gem balance. |
 | `wallet.updated_at` | string (date-time) | When the wallet last moved. |
@@ -155,7 +158,10 @@ None.
       "created_at": "2026-08-28T15:27:07.831Z",
       "updated_at": "2026-08-28T15:33:19.102Z",
       "fraud_score": 0,
-      "fraud_flags": []
+      "fraud_flags": [],
+      "ip_history": ["103.21.58.12"],
+      "ip_events": [{ "ip": "103.21.58.12", "ts": "2026-08-28T15:27:07.831Z" }],
+      "distinct_ip_count": 1
     },
     "wallet": {
       "coin_balance": 0,
@@ -273,7 +279,7 @@ None.
 | `recent_withdrawals.data[].status` | `pending`, `approved`, `rejected`, `paid` | |
 | `recent_redeem_orders.data[].status` | `pending`, `fulfilled`, `failed` | |
 | `devices.data[].platform_type` | `ios`, `android`, `web` | |
-| `devices.data[].risk_flags[]` / `user.fraud_flags[]` | `SHARED_HARDWARE_ID`, `EMULATOR`, `ROOTED`, `SIM_IP_COUNTRY_MISMATCH`, `VPN`, `CONVERSION_COUNTRY_MISMATCH` | See `../../ENUMS.md` for the score weight of each. |
+| `devices.data[].risk_flags[]` / `user.fraud_flags[]` | `SHARED_HARDWARE_ID`, `EMULATOR`, `ROOTED`, `SIM_IP_COUNTRY_MISMATCH`, `VPN`, `IP_CHURN`, `CONVERSION_COUNTRY_MISMATCH` | See `../../ENUMS.md` for the score weight of each. |
 | `earning_summary.by_source[].source_type` | `offer`, `daily_checkin`, `referral`, `game`, `streak`, `withdrawal`, `redeem`, `lucky_draw`, `achievement`, `challenge`, `convert`, `admin_adjustment`, `offerwall` | Only sources that actually credited this user appear. |
 
 ## Example
