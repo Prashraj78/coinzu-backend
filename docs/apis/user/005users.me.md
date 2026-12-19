@@ -61,6 +61,7 @@ None.
 | `last_login_at` | string (iso date) \| null | Last successful sign-in. |
 | `created_at` | string (iso date) | When the account was created. |
 | `updated_at` | string (iso date) | When the account was last changed. |
+| `latest_app_version_code` | integer | Android versionCode of the newest build on Play (admin setting `app_latest_version_code`). When the app's own versionCode is lower, it shows a dismissible "Update available" sheet once per value. `0` = off. Only on this endpoint, not on `PATCH`. |
 
 ```json
 {
@@ -92,7 +93,8 @@ None.
     "phone_verified_at": null,
     "last_login_at": "2026-08-27T08:59:11.000Z",
     "created_at": "2026-08-20T10:11:02.000Z",
-    "updated_at": "2026-08-27T08:59:11.000Z"
+    "updated_at": "2026-08-27T08:59:11.000Z",
+    "latest_app_version_code": 9
   }
 }
 ```

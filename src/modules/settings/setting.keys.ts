@@ -24,6 +24,7 @@ export const SettingKeys = {
   GIFT_CARD_AUTO_PUBLISH: 'gift_card_auto_publish',
   GIFT_CARD_FIRST_ORDER_MIN_OFFERS: 'gift_card_first_order_min_offers',
   FRAUD_BLOCK_COUNTRY_MISMATCH: 'fraud_block_country_mismatch',
+  APP_LATEST_VERSION_CODE: 'app_latest_version_code',
 } as const;
 
 export type SettingValueType = 'integer' | 'decimal' | 'boolean' | 'enum';
@@ -34,7 +35,8 @@ export type SettingGroup =
   | 'referrals'
   | 'notifications'
   | 'giftcard'
-  | 'fraud';
+  | 'fraud'
+  | 'app';
 
 export interface SettingMeta {
   group: SettingGroup;
@@ -250,6 +252,15 @@ export const SettingCatalogue: Record<string, SettingMeta> = {
       'When on, an offer completed from a country other than the one the account signed up from is not credited, and the account is suspended and flagged CONVERSION_COUNTRY_MISMATCH. Off credits it as normal.',
     value_type: 'boolean',
   },
+  [SettingKeys.APP_LATEST_VERSION_CODE]: {
+    group: 'app',
+    label: 'Latest app build',
+    description:
+      'The Android versionCode of the newest build live on Play. Anyone on an older build sees an "Update available" prompt once per build; 0 turns it off.',
+    value_type: 'integer',
+    min: 0,
+    max: 100_000,
+  },
 };
 
 export const SettingGroupMeta: Record<
@@ -286,6 +297,11 @@ export const SettingGroupMeta: Record<
     description:
       'Checks run on every offer completion before coins are credited. A hit suspends the account and alerts the ops chat.',
   },
+  app: {
+    label: 'App updates',
+    description:
+      'Which Android build is current. Anyone on an older build sees a one-time update prompt they can dismiss.',
+  },
 };
 
 export const SettingDefaults: Record<string, string> = {
@@ -314,4 +330,5 @@ export const SettingDefaults: Record<string, string> = {
   [SettingKeys.GIFT_CARD_AUTO_PUBLISH]: 'false',
   [SettingKeys.GIFT_CARD_MARKUP_PERCENT]: '0',
   [SettingKeys.FRAUD_BLOCK_COUNTRY_MISMATCH]: 'true',
+  [SettingKeys.APP_LATEST_VERSION_CODE]: '0',
 };

@@ -586,7 +586,7 @@ Every partner is an iframe integration — `offer_url` is always `click_url_temp
 
 ### `group` — Configuration Settings subtabs
 
-`currency`, `withdrawals`, `referrals`, `notifications`, `giftcard`, `fraud`
+`currency`, `withdrawals`, `referrals`, `notifications`, `giftcard`, `fraud`, `app`
 
 One subtab each in the admin Configuration Settings tab. Returned by `GET /api/admin/settings`.
 

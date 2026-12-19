@@ -28,6 +28,8 @@ import { resolveDevicePlatform } from '../../common/utils/device-platform.util';
 import { DeactivatedAccountDto, NetworkCheckDto, TelegramStatusDto, UserDto } from './dto/users.response';
 import { UserDevicesService } from './user-devices.service';
 import { UsersService } from './users.service';
+import { SettingsService } from '../settings/settings.service';
+import { SettingKeys } from '../settings/setting.keys';
 
 @ApiTags('users')
 @ApiBearerAuth()
@@ -36,13 +38,18 @@ export class UsersController {
   constructor(
     private readonly usersService: UsersService,
     private readonly userDevicesService: UserDevicesService,
+    private readonly settings: SettingsService,
   ) {}
 
   @Get('me')
   @ApiOperation({ summary: 'Get the signed-in user profile' })
   @ApiData(UserDto)
-  me(@CurrentUser() user: RequestUser) {
-    return this.usersService.getProfile(user.cz_user_id);
+  async me(@CurrentUser() user: RequestUser) {
+    const [profile, latest_app_version_code] = await Promise.all([
+      this.usersService.getProfile(user.cz_user_id),
+      this.settings.getNumber(SettingKeys.APP_LATEST_VERSION_CODE),
+    ]);
+    return { ...profile, latest_app_version_code };
   }
 
   @Patch('me')

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UserContactDto {
   @ApiProperty({ enum: ['telegram', 'whatsapp', 'skype', 'discord'] })
@@ -92,6 +92,9 @@ export class UserDto {
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   last_active_at: Date | null;
+
+  @ApiPropertyOptional({ example: 9, description: 'GET /users/me only: Android versionCode of the newest build on Play; an older app shows a one-time update prompt. 0 = off.' })
+  latest_app_version_code?: number;
 
   @ApiProperty({ type: String, format: 'date-time' })
   created_at: Date;

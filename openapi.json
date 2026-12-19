@@ -9742,6 +9742,11 @@
             "format": "date-time",
             "nullable": true
           },
+          "latest_app_version_code": {
+            "type": "number",
+            "example": 9,
+            "description": "GET /users/me only: Android versionCode of the newest build on Play; an older app shows a one-time update prompt. 0 = off."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
