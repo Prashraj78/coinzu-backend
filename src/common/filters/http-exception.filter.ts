@@ -67,10 +67,18 @@ export class HttpExceptionFilter implements ExceptionFilter, OnModuleInit, OnMod
         `${req.method} ${req.url} -> ${statusCode} ${body.cz_error_code}`,
         exception instanceof Error ? exception.stack : undefined,
       );
+      res.setHeader('x-error-detail', encodeURIComponent(this.errorDetail(exception)));
     }
 
     this.track(req, statusCode, body);
     res.status(statusCode).json(body);
+  }
+
+  /** Error name, message and top stack frames, for the Worker to log; container stdout never reaches Workers Logs. */
+  private errorDetail(exception: unknown): string {
+    if (!(exception instanceof Error)) return String(exception).slice(0, 1200);
+    const frames = (exception.stack ?? '').split('\n').slice(1, 7).map((line) => line.trim().replace(/^at /, ''));
+    return `${exception.name}: ${exception.message} | ${frames.join(' < ')}`.slice(0, 1200);
   }
 
   /** Queues an unexpected error a user's app received; flush() writes it. */

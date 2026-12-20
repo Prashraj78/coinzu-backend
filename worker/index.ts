@@ -144,14 +144,30 @@ function withClientAddress(request: Request): Request {
   return new Request(request, { headers });
 }
 
+/** Logs the 5xx detail Nest put in x-error-detail (container stdout never reaches Workers Logs) and strips it. */
+function withErrorLogged(request: Request, res: Response): Response {
+  const detail = res.headers.get('x-error-detail');
+  if (!detail) return res;
+  let text = detail;
+  try {
+    text = decodeURIComponent(detail);
+  } catch {
+    // keep the raw value
+  }
+  console.error(`[nest] ${res.status} ${request.method} ${new URL(request.url).pathname} · ${text}`);
+  const headers = new Headers(res.headers);
+  headers.delete('x-error-detail');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
 type ContainerStub = { fetch(request: Request): Promise<Response> };
 
 const backend = (env: Env): ContainerStub =>
   env.BACKEND.get(env.BACKEND.idFromName(INSTANCE), { locationHint: 'enam' }) as unknown as ContainerStub;
 
 export default {
-  fetch(request: Request, env: Env): Promise<Response> {
-    return backend(env).fetch(withClientAddress(request));
+  async fetch(request: Request, env: Env): Promise<Response> {
+    return withErrorLogged(request, await backend(env).fetch(withClientAddress(request)));
   },
 
   /** Every minute: keeps the container awake so its cron jobs keep firing and users never hit a cold start. */
